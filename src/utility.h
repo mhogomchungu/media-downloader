@@ -51,6 +51,7 @@
 
 class Context ;
 class ContextWinId ;
+class QWidget ;
 
 class tabManager ;
 
@@ -61,6 +62,10 @@ namespace Ui
 
 namespace utility
 {
+	bool filenameTooLongError( const QByteArray& ) ;
+	QString promptForShortFileName( QWidget *,const QByteArray& ) ;
+	QString shortFileNameTemplate( const QString& ) ;
+	void applyShortFileNameTemplate( QStringList&,const QString& ) ;
 	namespace impl
 	{
 		void qJsonArrJoin( QJsonArray& ) ;
