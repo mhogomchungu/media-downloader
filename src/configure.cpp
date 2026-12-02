@@ -1244,7 +1244,8 @@ QMenu * configure::addExtenion()
 	if( utility::platformIsNOTWindows() ){
 
 		this->addAction( m,m_ctx,"aria2c","aria2c.json" ) ;
-		this->addAction( m,m_ctx,"wget","wget.json" ) ;
+		this->addAction( m,m_ctx,"wget2","wget2.json" ) ;
+		this->addAction( m,m_ctx,"wget","wget1.json" ) ;
 	}
 
 	m->addSeparator() ;
