@@ -241,6 +241,7 @@ public:
 		QString playlist_uploader ;
 		QString playlist_uploader_id ;
 		QString n_entries ;
+		QString retryOutputTemplate ;
 		QJsonArray mediaProperties ;
 		QJsonObject uiJson ;
 		QPixmap thumbnail ;
@@ -282,6 +283,10 @@ public:
 	const tableWidget::entry& entryAt( size_t s ) const
 	{
 		return m_items[ s ] ;
+	}
+	void setRetryOutputTemplate( size_t s,const QString& m )
+	{
+		m_items[ s ].retryOutputTemplate = m ;
 	}
 	void setConcurrentId( size_t s,int id )
 	{

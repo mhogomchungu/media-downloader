@@ -505,17 +505,26 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 			m_parent( p ),m_engine( engine ),m_id( id ),m_getList( l )
 		{
 		}
+		bool nameTooLongError( const engines::ProcessExitState& m )
+		{
+			return !m_getList &&
+			       !m.success() &&
+			       !m.cancelled() &&
+			       m_engine.likeYtDlp() &&
+			       utility::filenameTooLongError( m_output ) ;
+		}
 		void done( engines::ProcessExitState m,const std::vector< QByteArray >& fileNames )
 		{
 			m_parent.enableAll() ;
 
 			m_parent.m_ui.pbCancel->setEnabled( false ) ;
 
-			if( !m_getList && !m.success() && !m.cancelled() &&
-			    m_engine.likeYtDlp() && utility::filenameTooLongError( m_output ) ){
-				auto name = utility::promptForShortFileName( &m_parent.m_ctx.mainWidget(),m_output ) ;
+			if( this->nameTooLongError( m ) ){
+
+				auto name = utility::truncateFileName( m_output ) ;
 
 				if( !name.isEmpty() ){
+
 					m_parent.m_retryOutputTemplate = utility::shortFileNameTemplate( name ) ;
 					m_parent.download( m_parent.m_ui.lineEditURL->text() ) ;
 					return ;

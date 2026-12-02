@@ -62,10 +62,6 @@ namespace Ui
 
 namespace utility
 {
-	bool filenameTooLongError( const QByteArray& ) ;
-	QString promptForShortFileName( QWidget *,const QByteArray& ) ;
-	QString shortFileNameTemplate( const QString& ) ;
-	void applyShortFileNameTemplate( QStringList&,const QString& ) ;
 	namespace impl
 	{
 		void qJsonArrJoin( QJsonArray& ) ;
@@ -968,6 +964,10 @@ namespace utility
 	bool platformIsLikeWindows() ;
 	bool platformisFlatPak() ;
 	bool platformIsAppImage() ;
+	bool filenameTooLongError( const QByteArray& ) ;
+	QString truncateFileName( const QByteArray& ) ;
+	QString shortFileNameTemplate( const QString& ) ;
+	void applyShortFileNameTemplate( QStringList&,const QString& ) ;
 	bool addData( const QByteArray& ) ;
 	bool containsLinkerWarning( const QByteArray& ) ;
 	QStringList dirEntries( const QString& ) ;

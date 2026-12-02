@@ -867,21 +867,32 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 		{
 			return m_engine ;
 		}
+		bool nameTooLongError( const engines::ProcessExitState& st )
+		{
+			return !st.success() &&
+			       !st.cancelled() &&
+			       m_engine.likeYtDlp() &&
+			       utility::filenameTooLongError( m_output ) ;
+		}
 		void done( engines::ProcessExitState st,const std::vector< QByteArray >& fileNames )
 		{
-			if( !st.success() && !st.cancelled() && m_engine.likeYtDlp() &&
-			    utility::filenameTooLongError( m_output ) ){
-				auto name = utility::promptForShortFileName( &m_parent.m_ctx.mainWidget(),m_output ) ;
+			if( this->nameTooLongError( st ) ){
 
-				if( !name.isEmpty() ){
-					m_parent.m_retryOutputTemplates.insert( m_index,utility::shortFileNameTemplate( name ) ) ;
-					auto parent = &m_parent ;
-					auto engine = &m_engine ;
-					auto index = m_index ;
-					auto recursive = m_downloadRecursively ;
-					QTimer::singleShot( 0,parent,[ parent,engine,index,recursive ](){
-						parent->downloadRecursively( *engine,index,recursive ) ;
+				auto name = utility::truncateFileName( m_output ) ;
+
+				if( !name.isEmpty() ){					
+
+					auto m = utility::shortFileNameTemplate( name ) ;
+
+					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
+
+					QTimer::singleShot( 0,&m_parent,[ this ](){
+
+						auto s = m_downloadRecursively ;
+
+						m_parent.downloadRecursively( m_engine,m_index,s ) ;
 					} ) ;
+
 					return ;
 				}
 			}
@@ -972,11 +983,16 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 	m_table.setStateAsRunning( index,downloadRecursively ) ;
 	m_table.setConcurrentId( index,id ) ;
 
-		auto optsUpdater = [ this,&engine,index ]( QStringList opts ){
-			auto outputTemplate = m_retryOutputTemplates.take( index ) ;
-			if( !outputTemplate.isEmpty() ){
-				utility::applyShortFileNameTemplate( opts,outputTemplate ) ;
-			}
+	auto optsUpdater = [ this,&engine,index ]( QStringList opts ){
+
+		auto outputTemplate = m_table.entryAt( index ).retryOutputTemplate ;
+
+		if( !outputTemplate.isEmpty() ){
+
+			m_table.setRetryOutputTemplate( index,{} ) ;
+
+			utility::applyShortFileNameTemplate( opts,outputTemplate ) ;
+		}
 
 		if( m_ctx.Settings().useInternalArchiveFile() ){
 

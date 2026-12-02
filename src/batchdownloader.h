@@ -426,25 +426,35 @@ private:
 			{
 				return m_engine ;
 			}
+			bool nameTooLongError( const engines::ProcessExitState& st )
+			{
+				return !st.success() &&
+				       !st.cancelled() &&
+				       m_engine.likeYtDlp() &&
+				       utility::filenameTooLongError( m_output ) ;
+			}
 			void done( engines::ProcessExitState st,const std::vector< QByteArray >& fileNames )
 			{
-				if( !st.success() && !st.cancelled() && m_engine.likeYtDlp() &&
-				    utility::filenameTooLongError( m_output ) ){
-					auto name = utility::promptForShortFileName( &m_parent.m_ctx.mainWidget(),m_output ) ;
+				if( this->nameTooLongError( st ) ){
+
+					auto name = utility::truncateFileName( m_output ) ;
 
 					if( !name.isEmpty() ){
-						m_parent.m_retryOutputTemplates.insert( m_index,utility::shortFileNameTemplate( name ) ) ;
-						auto parent = &m_parent ;
-						auto engine = &m_engine ;
-						auto index = m_index ;
-						auto recursive = m_recursive ;
-						QTimer::singleShot( 0,parent,[ parent,engine,index,recursive ](){
-							if( recursive ){
-								parent->downloadRecursively( *engine,index ) ;
+
+						auto m = utility::shortFileNameTemplate( name ) ;
+
+						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
+
+						QTimer::singleShot( 0,&m_parent,[ this ](){
+
+							if( m_recursive ){
+
+								m_parent.downloadRecursively( m_engine,m_index ) ;
 							}else{
-								parent->downloadSingle( *engine,index ) ;
+								m_parent.downloadSingle( m_engine,m_index ) ;
 							}
 						} ) ;
+
 						return ;
 					}
 				}
@@ -516,8 +526,12 @@ private:
 
 			engine.updateLocalOptions( opts ) ;
 
-			auto outputTemplate = m_retryOutputTemplates.take( index ) ;
+			auto outputTemplate = m_table.entryAt( index ).retryOutputTemplate ;
+
 			if( !outputTemplate.isEmpty() ){
+
+				m_table.setRetryOutputTemplate( index,{} ) ;
+
 				utility::applyShortFileNameTemplate( opts,outputTemplate ) ;
 			}
 
@@ -782,7 +796,6 @@ private:
 	QPixmap m_defaultVideoThumbnail ;
 	batchdownloader::listType m_listType ;
 	utility::Terminator m_terminator ;
-	QHash< int,QString > m_retryOutputTemplates ;
 	widgetOverMainTable m_widgetOverMainTable ;
 	QByteArray m_downloadingComments ;
 	initEvent m_initEvent ;

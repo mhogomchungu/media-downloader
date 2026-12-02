@@ -138,7 +138,6 @@ private:
 	int m_networkRunning = 0 ;
 
 	utility::Terminator m_terminator ;
-	QHash< int,QString > m_retryOutputTemplates ;
 
 	QPixmap m_defaultVideoThumbnailIcon ;
 	QPixmap m_defaultErrorVideoThumbnailIcon ;
