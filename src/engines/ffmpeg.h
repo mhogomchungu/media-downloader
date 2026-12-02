@@ -39,12 +39,12 @@ public:
 private:
 	static void checkUpdatedVersion( const engines::enginePaths& enginePath ) ;
 	static void deleteFolder( const QString&,const QString& ) ;
+	static bool wrongFolderVersion( const QString& ) ;
 	static QString archiveExtension() ;
 	static QString fileName() ;
 	static QString shortVersionString() ;
 	static QString longVersionString() ;
 	static QString randomString() ;
-	static bool wrongFolderVersion( const QString& ) ;
 	static utility::addJsonCmd::entry::args entryCmd( const QString& ) ;
 	static QString m_modernWindows ;
 	static QString m_win7 ;
