@@ -706,26 +706,13 @@ QString engines::findExecutable( const QString& exeName,bool searchFromBeginning
 		return exeName ;
 	}
 
-	auto a = &engines::findWinExecutable ;
-	auto b = &engines::findOtherExecutable ;
-	auto c = searchFromBeginning ;
+	auto m = searchFromBeginning ;
 
-	auto likeWindows = utility::platformIsLikeWindows() ;
+	if( utility::platformIsLikeWindows() ){
 
-	auto findExe = likeWindows ? getFinder( this,a,';',c ) : getFinder( this,b,':',c ) ;
-
-	if( exeName == "wget" || exeName == "wget.exe" ){
-
-		auto m = findExe( "wget2" ) ;
-
-		if( m.isEmpty() ){
-
-			m = findExe( exeName ) ;
-		}
-
-		return m ;
+		return getFinder( this,&engines::findWinExecutable,';',m )( exeName ) ;
 	}else{
-		return findExe( exeName ) ;
+		return getFinder( this,&engines::findOtherExecutable,':',m )( exeName ) ;
 	}
 }
 

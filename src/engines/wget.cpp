@@ -201,7 +201,7 @@ QJsonObject wget::version1( QJsonObject o,const QJsonObject& )
 
 	json.add( "Generic",{ { "x86","wget" },{ "amd64","wget" } } ) ;
 
-	json.add( "Windows",{ { "x86","wget-gnutls-x86.exe" },{ "amd64","wget-gnutls-x64.exe" } } ) ;
+	json.add( "Windows",{ { "x86","wget.exe" },{ "amd64","wget.exe" } } ) ;
 
 	json.done() ;
 
@@ -209,7 +209,7 @@ QJsonObject wget::version1( QJsonObject o,const QJsonObject& )
 
 	if( utility::platformIsWindows() ){
 
-		obj.insert( "DownloadUrl","https://github.com/KnugiHK/wget-on-windows/releases" ) ;
+		obj.insert( "DownloadUrl","https://api.github.com/repos/KnugiHK/wget-on-windows/releases/latest" ) ;
 	}else{
 		obj.insert( "DownloadUrl","" ) ;
 	}
@@ -231,7 +231,7 @@ QJsonObject wget::version2( QJsonObject o,const QJsonObject& )
 
 	obj.insert( "Name","wget2" ) ;
 
-	if( utility::platformIsModernWindows() ){
+	if( utility::platformIsWindows() ){
 
 		obj.insert( "DownloadUrl","https://api.github.com/repos/rockdaboot/wget2/releases/273457472" ) ;
 	}else{
@@ -301,6 +301,16 @@ engines::engine::baseEngine::DataFilter wget::Filter( int id )
 	const auto& engine = engines::engine::baseEngine::engine() ;
 
 	return { util::types::type_identity< wget::wgetFilter >(),engine,id,m_isWget2_legacy,m_isWget2 } ;
+}
+
+bool wget::foundNetworkUrl( const QString& s )
+{
+	if( utility::CPU().x86_32() ){
+
+		return s == "wget-gnutls-x86.exe" || s == "wget2.exe" ;
+	}else{
+		return s == "wget-gnutls-x64.exe" || s == "wget2.exe" ;
+	}
 }
 
 void wget::checkExePath( const QString& exe )

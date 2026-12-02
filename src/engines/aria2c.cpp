@@ -130,8 +130,6 @@ QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 
 void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 {
-	QString name = "aria2c" ;
-
 	auto m = enginePath.enginePath( "aria2c.json" ) ;
 
 	if( QFile::exists( m ) ){

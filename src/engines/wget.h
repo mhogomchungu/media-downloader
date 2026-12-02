@@ -38,6 +38,8 @@ public:
 
 	engines::engine::baseEngine::DataFilter Filter( int ) override ;
 
+	bool foundNetworkUrl( const QString& s ) override ;
+
 	void checkExePath( const QString& ) override ;
 
 	bool skipCondition( const QByteArray& ) override ;

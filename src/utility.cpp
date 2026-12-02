@@ -471,7 +471,14 @@ bool utility::SysPlatForm::win7( const utility::OperatingSystemVersion& system )
 
 bool utility::SysPlatForm::ModernWindows( const utility::OperatingSystemVersion& system )
 {
-	if( utility::local::pretendPlatform().isModernWindows() ){
+	auto& pretendPlatform = utility::local::pretendPlatform() ;
+
+	if( pretendPlatform.isWindows7() || pretendPlatform.isLegacyWindows() ){
+
+		return false ;
+	}
+
+	if( pretendPlatform.isModernWindows() ){
 
 		return true ;
 	}else{
@@ -483,7 +490,7 @@ bool utility::SysPlatForm::LegacyWindows( const utility::OperatingSystemVersion&
 {
 	const auto& m = utility::local::pretendPlatform() ;
 
-	if( m.isLegacyWindows() || system.windows7_or_8() ){
+	if( m.isLegacyWindows() || m.isWindows7() || system.windows7_or_8() ){
 
 		return true ;
 	}else{
