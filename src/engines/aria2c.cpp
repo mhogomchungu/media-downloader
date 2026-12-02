@@ -23,6 +23,8 @@
 
 QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 {
+	obj.insert( "AutoUpdate",true ) ;
+
 	obj.insert( "Version",1 ) ;
 
 	obj.insert( "ShowListTableBoundary",QJsonObject() ) ;

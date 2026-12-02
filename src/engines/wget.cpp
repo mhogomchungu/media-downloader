@@ -120,6 +120,8 @@ SiriKali-1.5.0.setu 100%[===================>]  11.91M   826KB/s    in 19s
 
 static QJsonObject createObj( QJsonObject obj )
 {
+	obj.insert( "AutoUpdate",true ) ;
+
 	obj.insert( "ShowListTableBoundary",QJsonObject() ) ;
 
 	obj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
@@ -203,7 +205,7 @@ QJsonObject wget::version1( QJsonObject o,const QJsonObject& )
 
 	json.done() ;
 
-	obj.insert( "Name","wget1" ) ;
+	obj.insert( "Name","wget" ) ;
 
 	if( utility::platformIsWindows() ){
 
