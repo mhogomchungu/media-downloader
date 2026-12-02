@@ -34,6 +34,8 @@ public:
 
 	aria2c( const engines&,const engines::engine&,QJsonObject& ) ;
 
+	bool foundNetworkUrl( const QString& s ) override ;
+
 	class aria2c_dlFilter : public engines::engine::baseEngine::filter
 	{
 	public:

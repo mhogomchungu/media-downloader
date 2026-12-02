@@ -47,10 +47,6 @@
 #include <ctime>
 #include <cstring>
 
-#ifdef Q_OS_WIN
-#include <QOperatingSystemVersion>
-#endif
-
 namespace utility
 {
 

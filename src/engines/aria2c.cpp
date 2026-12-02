@@ -27,15 +27,36 @@ void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 
 	auto m = enginePath.enginePath( "aria2c.json" ) ;
 
+	if( QFile::exists( m ) ){
+
+		QFile file( m ) ;
+
+		if( file.open( QIODevice::ReadOnly ) ){
+
+			auto s = QJsonDocument::fromJson( file.readAll() ).object() ;
+
+			auto version = s.value( "Version" ).toInt() ;
+
+			if( version < 1 ){
+
+				QFile::remove( m ) ;
+			}
+		}
+	}
+
 	if( !QFile::exists( m ) ){
 
 		QJsonObject mainObj ;
 
+		mainObj.insert( "Version","1" ) ;
 		mainObj.insert( "ShowListTableBoundary",QJsonObject() ) ;
 
 		mainObj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
 
-		mainObj.insert( "DownloadUrl","" ) ;
+		if( utility::platformIsWindows() ){
+
+			mainObj.insert( "DownloadUrl","https://api.github.com/repos/motrixapp/aria2/releases/latest" ) ;
+		}
 
 		mainObj.insert( "Name",name ) ;
 
@@ -125,6 +146,23 @@ void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 		mainObj.insert( "ReplaceOutputWithProgressReport",false ) ;
 
 		engines::file( m,logger ).write( mainObj ) ;
+	}
+}
+
+bool aria2c::foundNetworkUrl( const QString& e )
+{
+	utility::CPU cpu ;
+
+	if( utility::platformIsWindows() ){
+
+		if( cpu.x86_32() ){
+
+			return e.endsWith( "win32-ia32.zip" ) ;
+		}else{
+			return e.endsWith( "win32-x64.zip" ) ;
+		}
+	}else{
+		return false ;
 	}
 }
 

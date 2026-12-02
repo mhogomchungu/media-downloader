@@ -25,6 +25,10 @@ class wget : public engines::engine::baseEngine
 {
 public:
 	static const char * testData() ;
+
+	static QJsonObject version1( QJsonObject,const QJsonObject& ) ;
+	static QJsonObject version2( QJsonObject,const QJsonObject& ) ;
+
 	static void init( Logger& logger,const engines::enginePaths& enginePath ) ;
 	~wget() override ;
 	wget( const engines& e,const engines::engine& s,QJsonObject& ) ;

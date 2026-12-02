@@ -118,99 +118,161 @@ SiriKali-1.5.0.setu 100%[===================>]  11.91M   826KB/s    in 19s
 2022-10-05 11:57:06 (654 KB/s) - ‘SiriKali-1.5.0.setup.exe’ saved [12486371/12486371])R" ;
 }
 
-void wget::init( Logger& logger,const engines::enginePaths& enginePath )
+static QJsonObject createObj( QJsonObject obj )
 {
-	QString name = "wget" ;
+	obj.insert( "ShowListTableBoundary",QJsonObject() ) ;
 
-	auto m = enginePath.enginePath( "wget.json" ) ;
+	obj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
 
-	if( !QFile::exists( m ) ){
+	obj.insert( "CookieArgument","" ) ;
 
-		QJsonObject mainObj ;
+	obj.insert( "DefaultDownLoadCmdOptions",[](){
 
-		mainObj.insert( "ShowListTableBoundary",QJsonObject() ) ;
+		QJsonArray arr ;
+		arr.append( "--progress=bar:force" ) ;
+		return arr ;
+	}() ) ;
 
-		mainObj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
+	obj.insert( "SkipLineWithText",QJsonArray() ) ;
 
-		mainObj.insert( "DownloadUrl","" ) ;
+	obj.insert( "RemoveText",QJsonArray() ) ;
 
-		mainObj.insert( "Name",name ) ;
+	obj.insert( "SplitLinesBy",QJsonArray() ) ;
 
-		mainObj.insert( "CookieArgument","" ) ;
+	obj.insert( "PlayListIdArguments",QJsonArray() ) ;
 
-		mainObj.insert( "DefaultDownLoadCmdOptions",[](){
+	obj.insert( "RequiredMinimumVersionOfMediaDownloader","2.2.0" ) ;
 
-			QJsonArray arr ;
-			arr.append( "--progress=bar:force" ) ;
-			return arr ;
-		}() ) ;
+	obj.insert( "PlaylistItemsArgument","" ) ;
 
-		mainObj.insert( "SkipLineWithText",QJsonArray() ) ;
+	obj.insert( "ControlJsonStructure",[](){
 
-		utility::addJsonCmd json( mainObj ) ;
+		QJsonObject obj ;
 
-		json.add( "Generic",{ { "x86",name },{ "amd64",name } } ) ;
-
-		auto exe = name + ".exe" ;
-
-		json.add( "Windows",{ { "x86",exe},{ "amd64",exe } } ) ;
-
-		json.done() ;
-
-		mainObj.insert( "RemoveText",QJsonArray() ) ;
-
-		mainObj.insert( "SplitLinesBy",QJsonArray() ) ;
-
-		mainObj.insert( "PlayListIdArguments",QJsonArray() ) ;
-
-		mainObj.insert( "RequiredMinimumVersionOfMediaDownloader","2.2.0" ) ;
-
-		mainObj.insert( "PlaylistItemsArgument","" ) ;
-
-		mainObj.insert( "ControlJsonStructure",[](){
+		obj.insert( "lhs",[](){
 
 			QJsonObject obj ;
 
-			obj.insert( "lhs",[](){
+			obj.insert( "containsAny",[](){
 
-				QJsonObject obj ;
+				QJsonArray arr ;
 
-				obj.insert( "containsAny",[](){
+				arr.append( "%[" ) ;
+				arr.append( "% [" ) ;
+				arr.append( "<=>" ) ;
 
-					QJsonArray arr ;
-
-					arr.append( "%[" ) ;
-					arr.append( "% [" ) ;
-					arr.append( "<=>" ) ;
-
-					return arr ;
-				}() ) ;
-
-				return obj ;
+				return arr ;
 			}() ) ;
 
 			return obj ;
 		}() ) ;
 
-		mainObj.insert( "VersionArgument","--version" ) ;
+		return obj ;
+	}() ) ;
 
-		mainObj.insert( "OptionsArgument","" ) ;
+	obj.insert( "VersionArgument","--version" ) ;
 
-		mainObj.insert( "BackendPath",utility::stringConstants::defaultPath() ) ;
+	obj.insert( "OptionsArgument","" ) ;
 
-		mainObj.insert( "VersionStringLine",0 ) ;
+	obj.insert( "BackendPath",utility::stringConstants::defaultPath() ) ;
 
-		mainObj.insert( "VersionStringPosition",2 ) ;
+	obj.insert( "VersionStringLine",0 ) ;
 
-		mainObj.insert( "BatchFileArgument","-i" ) ;
+	obj.insert( "VersionStringPosition",2 ) ;
 
-		mainObj.insert( "CanDownloadPlaylist",false ) ;
+	obj.insert( "BatchFileArgument","-i" ) ;
 
-		mainObj.insert( "LikeYoutubeDl",false ) ;
+	obj.insert( "CanDownloadPlaylist",false ) ;
 
-		mainObj.insert( "ReplaceOutputWithProgressReport",false ) ;
+	obj.insert( "LikeYoutubeDl",false ) ;
 
-		engines::file( m,logger ).write( mainObj ) ;
+	obj.insert( "ReplaceOutputWithProgressReport",false ) ;
+
+	return obj ;
+}
+
+QJsonObject wget::version1( QJsonObject o,const QJsonObject& )
+{
+	auto obj = createObj( o ) ;
+
+	utility::addJsonCmd json( obj ) ;
+
+	json.add( "Generic",{ { "x86","wget" },{ "amd64","wget" } } ) ;
+
+	json.add( "Windows",{ { "x86","wget-gnutls-x86.exe" },{ "amd64","wget-gnutls-x64.exe" } } ) ;
+
+	json.done() ;
+
+	obj.insert( "Name","wget1" ) ;
+
+	if( utility::platformIsWindows() ){
+
+		obj.insert( "DownloadUrl","https://github.com/KnugiHK/wget-on-windows/releases" ) ;
+	}else{
+		obj.insert( "DownloadUrl","" ) ;
+	}
+
+	return obj ;
+}
+
+QJsonObject wget::version2( QJsonObject o,const QJsonObject& )
+{
+	auto obj = createObj( o ) ;
+
+	utility::addJsonCmd json( obj ) ;
+
+	json.add( "Generic",{ { "x86","wget2" },{ "amd64","wget2" } } ) ;
+
+	json.add( "Windows",{ { "x86","wget2.exe" },{ "amd64","wget2.exe" } } ) ;
+
+	json.done() ;
+
+	obj.insert( "Name","wget2" ) ;
+
+	if( utility::platformIsModernWindows() ){
+
+		obj.insert( "DownloadUrl","https://api.github.com/repos/rockdaboot/wget2/releases/273457472" ) ;
+	}else{
+		obj.insert( "DownloadUrl","" ) ;
+	}
+
+	return obj ;
+}
+
+void wget::init( Logger& logger,const engines::enginePaths& enginePath )
+{
+	auto m = enginePath.enginePath( "wget.json" ) ;
+
+	if( QFile::exists( m ) ){
+
+		QFile::remove( m ) ;
+	}
+
+	if( utility::platformIsModernWindows() ){
+
+		auto m = enginePath.enginePath( "wget2.json" ) ;
+
+		if( !QFile::exists( m ) ){
+
+			QJsonObject obj ;
+
+			obj.insert( "Name","wget2" ) ;
+
+			engines::file( m,logger ).write( obj ) ;
+		}
+
+	}else if( utility::platformIsWindows() || utility::platformisFlatPak() ){
+
+		auto m = enginePath.enginePath( "wget1.json" ) ;
+
+		if( !QFile::exists( m ) ){
+
+			QJsonObject obj ;
+
+			obj.insert( "Name","wget" ) ;
+
+			engines::file( m,logger ).write( obj ) ;
+		}
 	}
 }
 

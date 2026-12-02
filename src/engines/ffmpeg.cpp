@@ -123,7 +123,6 @@ void ffmpeg::init( QJsonObject& obj,const engines::enginePaths& enginePath )
 		obj.insert( "AutoUpdate",true ) ;
 
 		obj.insert( "UpdatableSupportingEngine",true ) ;
-
 	}
 }
 

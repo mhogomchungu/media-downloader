@@ -269,6 +269,14 @@ engines::EnginesList::engine engines::getEngineByPath( const QString& e ) const
 	}else if( e == "yt-dlp-aria2c.json" ){
 
 		return this->getEngineByPath2( "yt-dlp.json",e,yt_dlp::cmdAria2C ) ;
+
+	}else if( e == "wget1.json" ){
+
+		return this->getEngineByPath2( "yt-dlp.json",e,wget::version1 ) ;
+
+	}else if( e == "wget2.json" ){
+
+		return this->getEngineByPath2( "yt-dlp.json",e,wget::version2 ) ;
 	}else{
 		return this->getEngineByPath2( e ) ;
 	}
@@ -995,7 +1003,7 @@ std::unique_ptr< engines::engine::baseEngine > engines::engine::setEngine( const
 
 		return std::make_unique< svtplay_dl >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "wget" ){
+	}else if( name == "wget" || name == "wget2" ){
 
 		return std::make_unique< wget >( engines,engine,m_jsonObject ) ;
 
@@ -2721,7 +2729,6 @@ engines::configDefaultEngine::configDefaultEngine( const engines& engs,Logger& l
 	}else if( utility::platformisFlatPak() ){
 
 		wget::init( logger,enginePath ) ;
-
 	}
 }
 
