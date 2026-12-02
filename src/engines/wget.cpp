@@ -345,16 +345,6 @@ bool wget::skipCondition( const QByteArray& e )
 	}
 }
 
-bool wget::bundledEngine()
-{
-	if( utility::platformIsWindows() ){
-
-		return true ;
-	}else{
-		return false ;
-	}
-}
-
 const QByteArray& wget::replaceUndesirableText( const QByteArray& data )
 {
 	if( this->wget2() ){

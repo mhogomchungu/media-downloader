@@ -272,11 +272,15 @@ engines::EnginesList::engine engines::getEngineByPath( const QString& e ) const
 
 	}else if( e == "wget1.json" ){
 
-		return this->getEngineByPath2( "yt-dlp.json",e,wget::version1 ) ;
+		return this->getEngineByPath2( e,e,wget::version1 ) ;
 
 	}else if( e == "wget2.json" ){
 
-		return this->getEngineByPath2( "yt-dlp.json",e,wget::version2 ) ;
+		return this->getEngineByPath2( e,e,wget::version2 ) ;
+
+	}else if( e == "aria2c.json" ){
+
+		return this->getEngineByPath2( e,e,aria2c::set ) ;
 	}else{
 		return this->getEngineByPath2( e ) ;
 	}

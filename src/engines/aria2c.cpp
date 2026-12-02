@@ -21,6 +21,111 @@
 #include "../utility.h"
 #include "../settings.h"
 
+QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
+{
+	obj.insert( "Version",1 ) ;
+
+	obj.insert( "ShowListTableBoundary",QJsonObject() ) ;
+
+	obj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
+
+	if( utility::platformIsWindows() ){
+
+		obj.insert( "DownloadUrl","https://api.github.com/repos/motrixapp/aria2/releases/latest" ) ;
+	}
+
+	obj.insert( "Name","aria2c" ) ;
+
+	obj.insert( "CookieArgument","" ) ;
+
+	obj.insert( "DefaultDownLoadCmdOptions",QJsonArray() ) ;
+
+	obj.insert( "SkipLineWithText",[](){
+
+		QJsonArray arr ;
+		arr.append( "                                                                               " ) ;
+		return arr ;
+	}() ) ;
+
+	QString name = "aria2c" ;
+
+	utility::addJsonCmd json( obj ) ;
+
+	json.add( "Generic",{ { "x86",name,{ "stdbuf","-o","L",name } },
+			      { "amd64",name,{ "stdbuf","-o","L",name } } } ) ;
+
+	auto exe = name + ".exe" ;
+
+	json.add( "Windows",{ { "x86",exe },{ "amd64",exe, } } ) ;
+
+	json.done() ;
+
+	obj.insert( "RemoveText",QJsonArray() ) ;
+
+	obj.insert( "SplitLinesBy",[](){
+
+		QJsonArray arr ;
+
+		arr.append( "\n" ) ;
+		arr.append( "\r" ) ;
+
+		return arr ;
+	}() ) ;
+
+	obj.insert( "PlayListIdArguments",QJsonArray() ) ;
+
+	obj.insert( "RequiredMinimumVersionOfMediaDownloader","2.2.0" ) ;
+
+	obj.insert( "PlaylistItemsArgument","" ) ;
+
+	obj.insert( "ControlJsonStructure",[](){
+
+		QJsonObject obj ;
+
+		obj.insert( "Connector","&&" ) ;
+
+		obj.insert( "lhs",[](){
+
+			QJsonObject obj ;
+
+			obj.insert( "startsWith","[#" ) ;
+
+			return obj ;
+		}() ) ;
+
+		obj.insert( "rhs",[](){
+
+			QJsonObject obj ;
+
+			obj.insert( "contains","CN:" ) ;
+
+			return obj ;
+		}() ) ;
+
+		return obj ;
+	}() ) ;
+
+	obj.insert( "VersionArgument","--version" ) ;
+
+	obj.insert( "OptionsArgument","" ) ;
+
+	obj.insert( "BackendPath",utility::stringConstants::defaultPath() ) ;
+
+	obj.insert( "VersionStringLine",0 ) ;
+
+	obj.insert( "VersionStringPosition",2 ) ;
+
+	obj.insert( "BatchFileArgument","" ) ;
+
+	obj.insert( "CanDownloadPlaylist",false ) ;
+
+	obj.insert( "LikeYoutubeDl",false ) ;
+
+	obj.insert( "ReplaceOutputWithProgressReport",false ) ;
+
+	return obj ;
+}
+
 void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 {
 	QString name = "aria2c" ;
@@ -35,6 +140,8 @@ void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 
 			auto s = QJsonDocument::fromJson( file.readAll() ).object() ;
 
+			file.close() ;
+
 			auto version = s.value( "Version" ).toInt() ;
 
 			if( version < 1 ){
@@ -46,106 +153,12 @@ void aria2c::init( Logger& logger,const engines::enginePaths& enginePath )
 
 	if( !QFile::exists( m ) ){
 
-		QJsonObject mainObj ;
+		QJsonObject obj ;
 
-		mainObj.insert( "Version","1" ) ;
-		mainObj.insert( "ShowListTableBoundary",QJsonObject() ) ;
+		obj.insert( "Name","aria2c" ) ;
+		obj.insert( "Version",1 ) ;
 
-		mainObj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
-
-		if( utility::platformIsWindows() ){
-
-			mainObj.insert( "DownloadUrl","https://api.github.com/repos/motrixapp/aria2/releases/latest" ) ;
-		}
-
-		mainObj.insert( "Name",name ) ;
-
-		mainObj.insert( "CookieArgument","" ) ;
-
-		mainObj.insert( "DefaultDownLoadCmdOptions",QJsonArray() ) ;
-
-		mainObj.insert( "SkipLineWithText",[](){
-
-			QJsonArray arr ;
-			arr.append( "                                                                               " ) ;
-			return arr ;
-		}() ) ;
-
-		utility::addJsonCmd json( mainObj ) ;
-
-		json.add( "Generic",{ { "x86",name,{ "stdbuf","-o","L",name } },
-				      { "amd64",name,{ "stdbuf","-o","L",name } } } ) ;
-
-		auto exe = name + ".exe" ;
-
-		json.add( "Windows",{ { "x86",exe },{ "amd64",exe, } } ) ;
-
-		json.done() ;
-
-		mainObj.insert( "RemoveText",QJsonArray() ) ;
-
-		mainObj.insert( "SplitLinesBy",[](){
-
-			QJsonArray arr ;
-
-			arr.append( "\n" ) ;
-			arr.append( "\r" ) ;
-
-			return arr ;
-		}() ) ;
-
-		mainObj.insert( "PlayListIdArguments",QJsonArray() ) ;
-
-		mainObj.insert( "RequiredMinimumVersionOfMediaDownloader","2.2.0" ) ;
-
-		mainObj.insert( "PlaylistItemsArgument","" ) ;
-
-		mainObj.insert( "ControlJsonStructure",[](){
-
-			QJsonObject obj ;
-
-			obj.insert( "Connector","&&" ) ;
-
-			obj.insert( "lhs",[](){
-
-				QJsonObject obj ;
-
-				obj.insert( "startsWith","[#" ) ;
-
-				return obj ;
-			}() ) ;
-
-			obj.insert( "rhs",[](){
-
-				QJsonObject obj ;
-
-				obj.insert( "contains","CN:" ) ;
-
-				return obj ;
-			}() ) ;
-
-			return obj ;
-		}() ) ;
-
-		mainObj.insert( "VersionArgument","--version" ) ;
-
-		mainObj.insert( "OptionsArgument","" ) ;
-
-		mainObj.insert( "BackendPath",utility::stringConstants::defaultPath() ) ;
-
-		mainObj.insert( "VersionStringLine",0 ) ;
-
-		mainObj.insert( "VersionStringPosition",2 ) ;
-
-		mainObj.insert( "BatchFileArgument","" ) ;
-
-		mainObj.insert( "CanDownloadPlaylist",false ) ;
-
-		mainObj.insert( "LikeYoutubeDl",false ) ;
-
-		mainObj.insert( "ReplaceOutputWithProgressReport",false ) ;
-
-		engines::file( m,logger ).write( mainObj ) ;
+		engines::file( m,logger ).write( obj ) ;
 	}
 }
 
@@ -186,19 +199,17 @@ aria2c::aria2c( const engines& engines,const engines::engine& engine,QJsonObject
 {
 }
 
+void aria2c::updateVersionString( QString& e )
+{
+	if( !e.isEmpty() ){
+
+		e = util::split( e,"-" )[ 0 ] ;
+	}
+}
+
 bool aria2c::meetCondition( const engines::engine&,const QByteArray& e )
 {
 	return e.startsWith( "[DL:" ) || e.startsWith( "[#" ) ;
-}
-
-bool aria2c::bundledEngine()
-{
-	if( utility::platformIsWindows() ){
-
-		return true ;
-	}else{
-		return false ;
-	}
 }
 
 class aria2cFilter : public engines::engine::baseEngine::filterOutPut
