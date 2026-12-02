@@ -203,10 +203,7 @@ aria2c::aria2c( const engines& engines,const engines::engine& engine,QJsonObject
 
 void aria2c::updateVersionString( QString& e )
 {
-	if( !e.isEmpty() ){
-
-		e = util::split( e,"-" )[ 0 ] ;
-	}
+	e.replace( "-motrix","" ) ;
 }
 
 bool aria2c::meetCondition( const engines::engine&,const QByteArray& e )
