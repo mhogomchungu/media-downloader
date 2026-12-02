@@ -21,17 +21,36 @@
 
 #include <QDir>
 
+QString ffmpeg::m_modernWindows = "ffmpeg-n9.0-win64-gpl-shared.zip" ;
+QString ffmpeg::m_win7          = "ffmpeg-n8.1-win32-gpl-shared-win7.zip" ;
+QString ffmpeg::m_other         = "ffmpeg-n8.1-win32-gpl-shared.zip" ;
+
 QString ffmpeg::fileName()
 {	
 	if( utility::platformIsModernWindows() ){
 
-		return "ffmpeg-n9.0-win64-gpl-shared.zip" ;
+		return ffmpeg::m_modernWindows ;
 
 	}else if( utility::platformIsWindows7() ){
 
-		return "ffmpeg-n8.1-win32-gpl-shared-win7.zip" ;
+		return ffmpeg::m_win7 ;
 	}else{
-		return "ffmpeg-n8.1-win32-gpl-shared.zip" ;
+		return ffmpeg::m_other ;
+	}
+}
+
+bool ffmpeg::wrongFolderVersion( const QString& s )
+{
+	if( s.startsWith( "ffmpeg" ) ){
+
+		if( utils::misc::containsAny( s,ffmpeg::m_modernWindows,ffmpeg::m_win7,ffmpeg::m_other ) ){
+
+			return false ;
+		}else{
+			return true ;
+		}
+	}else{
+		return false ;
 	}
 }
 
@@ -43,6 +62,15 @@ QString ffmpeg::longVersionString()
 	}else{
 		return "n8.1.0-g189d0b83b2-20250915" ;
 	}
+}
+
+QString ffmpeg::randomString()
+{
+	static auto m = utility::simpleRandomNumber() ;
+
+	m++ ;
+
+	return QString::number( m ) ;
 }
 
 QString ffmpeg::shortVersionString()
@@ -174,12 +202,13 @@ void ffmpeg::checkUpdatedVersion( const engines::enginePaths& enginePath )
 
 	for( const auto& it : e ){
 
-		if( it.startsWith( "ffmpeg" ) && it != ffmpeg::folderName() ){
+		if( ffmpeg::wrongFolderVersion( it ) ){
 
 			class meaw
 			{
 			public:
-				meaw( const QString& p ) : m_path( p )
+				meaw( const QString& p ) :
+					m_randomString( ffmpeg::randomString() ),m_path( p )
 				{
 				}
 				void fg()
@@ -187,9 +216,10 @@ void ffmpeg::checkUpdatedVersion( const engines::enginePaths& enginePath )
 				}
 				void bg()
 				{
-					ffmpeg::deleteFolder( m_path ) ;
+					ffmpeg::deleteFolder( m_path,m_randomString ) ;
 				}
 			private:
+				QString m_randomString ;
 				QString m_path ;
 			} ;
 
@@ -198,9 +228,9 @@ void ffmpeg::checkUpdatedVersion( const engines::enginePaths& enginePath )
 	}
 }
 
-void ffmpeg::deleteFolder( const QString& path )
+void ffmpeg::deleteFolder( const QString& path,const QString& randomString )
 {
-	auto m = path + "-" + QString::number( utility::simpleRandomNumber() ) ;
+	auto m = path + "-" + randomString ;
 
 	QDir dir ;
 
@@ -217,7 +247,6 @@ void ffmpeg::deleteFolder( const QString& path )
 			QThread::currentThread()->sleep( 1 ) ;
 		}
 	}
-
 }
 
 QString ffmpeg::archiveExtension()
