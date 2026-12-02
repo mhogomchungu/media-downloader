@@ -871,7 +871,7 @@ void configure::downloadExtension( const QString& name )
 
 QString configure::setUrl( const QString& e )
 {
-	QString hash = "f3ad0bf76b4b628e081cafa9117406f40965ba15" ;
+	QString hash = "81372c8ac7f1997e717f4fe30f06ef835783a80f" ;
 
 	QString url = "https://raw.githubusercontent.com/mhogomchungu/media-downloader/" ;
 
