@@ -209,7 +209,7 @@ QJsonObject wget::version1( QJsonObject o,const QJsonObject& )
 
 	if( utility::platformIsWindows() ){
 
-		obj.insert( "DownloadUrl","https://api.github.com/repos/KnugiHK/wget-on-windows/releases/latest" ) ;
+		obj.insert( "DownloadUrl","https://api.github.com/repos/mhogomchungu/packages/releases/latest" ) ;
 	}else{
 		obj.insert( "DownloadUrl","" ) ;
 	}
@@ -307,9 +307,9 @@ bool wget::foundNetworkUrl( const QString& s )
 {
 	if( utility::CPU().x86_32() ){
 
-		return s == "wget-gnutls-x86.exe" || s == "wget2.exe" ;
+		return s == "wget_x32.exe" || s == "wget2.exe" ;
 	}else{
-		return s == "wget-gnutls-x64.exe" || s == "wget2.exe" ;
+		return s == "wget_x64.exe" || s == "wget2.exe" ;
 	}
 }
 
