@@ -67,5 +67,6 @@ public:
 				       bool,
 				       const QStringList& ) override ;
 private:
+	static QJsonObject controlStructure() ;
 	const engines& m_engines ;
 };

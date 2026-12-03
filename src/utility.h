@@ -73,7 +73,13 @@ namespace utility
 			impl::qJsonArrJoin( arr,std::forward< Rest >( rest ) ... ) ;
 		}
 	}
-
+	template< typename T >
+	QJsonObject QJsonObj( const QString& key,const T& t )
+	{
+		QJsonObject obj ;
+		obj.insert( key,t ) ;
+		return obj ;
+	}
 	template< typename ... Args >
 	static QJsonArray QJsonArrayJoin( Args&& ... args )
 	{

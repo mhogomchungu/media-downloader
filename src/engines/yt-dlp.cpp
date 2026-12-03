@@ -211,23 +211,9 @@ QJsonObject yt_dlp::defaultControlStructure()
 
 	obj.insert( "Connector","&&" ) ;
 
-	obj.insert( "lhs",[](){
+	obj.insert( "lhs",utility::QJsonObj( "startsWith","[download]" ) ) ;
 
-		QJsonObject obj ;
-
-		obj.insert( "startsWith","[download]" ) ;
-
-		return obj ;
-	}() ) ;
-
-	obj.insert( "rhs",[](){
-
-		QJsonObject obj ;
-
-		obj.insert( "contains","ETA" ) ;
-
-		return obj ;
-	}() ) ;
+	obj.insert( "rhs",utility::QJsonObj( "contains","ETA" ) ) ;
 
 	return obj ;
 }

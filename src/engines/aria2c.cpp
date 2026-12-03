@@ -21,6 +21,19 @@
 #include "../utility.h"
 #include "../settings.h"
 
+QJsonObject aria2c::controlStructure()
+{
+	QJsonObject oo ;
+
+	oo.insert( "Connector","&&" ) ;
+
+	oo.insert( "lhs",utility::QJsonObj( "startsWith","[#" ) ) ;
+
+	oo.insert( "rhs",utility::QJsonObj( "contains","CN:" ) ) ;
+
+	return oo ;
+}
+
 QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 {
 	obj.insert( "AutoUpdate",true ) ;
@@ -42,12 +55,9 @@ QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 
 	obj.insert( "DefaultDownLoadCmdOptions",QJsonArray() ) ;
 
-	obj.insert( "SkipLineWithText",[](){
+	auto line = "                                                                               " ;
 
-		QJsonArray arr ;
-		arr.append( "                                                                               " ) ;
-		return arr ;
-	}() ) ;
+	obj.insert( "SkipLineWithText",utility::QJsonArrayJoin( line ) ) ;
 
 	QString name = "aria2c" ;
 
@@ -64,15 +74,7 @@ QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 
 	obj.insert( "RemoveText",QJsonArray() ) ;
 
-	obj.insert( "SplitLinesBy",[](){
-
-		QJsonArray arr ;
-
-		arr.append( "\n" ) ;
-		arr.append( "\r" ) ;
-
-		return arr ;
-	}() ) ;
+	obj.insert( "SplitLinesBy",utility::QJsonArrayJoin( "\n","\r" ) ) ;
 
 	obj.insert( "PlayListIdArguments",QJsonArray() ) ;
 
@@ -80,32 +82,7 @@ QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 
 	obj.insert( "PlaylistItemsArgument","" ) ;
 
-	obj.insert( "ControlJsonStructure",[](){
-
-		QJsonObject obj ;
-
-		obj.insert( "Connector","&&" ) ;
-
-		obj.insert( "lhs",[](){
-
-			QJsonObject obj ;
-
-			obj.insert( "startsWith","[#" ) ;
-
-			return obj ;
-		}() ) ;
-
-		obj.insert( "rhs",[](){
-
-			QJsonObject obj ;
-
-			obj.insert( "contains","CN:" ) ;
-
-			return obj ;
-		}() ) ;
-
-		return obj ;
-	}() ) ;
+	obj.insert( "ControlJsonStructure",aria2c::controlStructure() ) ;
 
 	obj.insert( "VersionArgument","--version" ) ;
 

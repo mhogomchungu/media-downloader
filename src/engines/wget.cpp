@@ -128,12 +128,7 @@ static QJsonObject createObj( QJsonObject obj )
 
 	obj.insert( "CookieArgument","" ) ;
 
-	obj.insert( "DefaultDownLoadCmdOptions",[](){
-
-		QJsonArray arr ;
-		arr.append( "--progress=bar:force" ) ;
-		return arr ;
-	}() ) ;
+	obj.insert( "DefaultDownLoadCmdOptions",utility::QJsonArrayJoin( "--progress=bar:force" ) ) ;
 
 	obj.insert( "SkipLineWithText",QJsonArray() ) ;
 
@@ -147,30 +142,9 @@ static QJsonObject createObj( QJsonObject obj )
 
 	obj.insert( "PlaylistItemsArgument","" ) ;
 
-	obj.insert( "ControlJsonStructure",[](){
+	auto m = utility::QJsonArrayJoin( "%[","% [","<=>" ) ;
 
-		QJsonObject obj ;
-
-		obj.insert( "lhs",[](){
-
-			QJsonObject obj ;
-
-			obj.insert( "containsAny",[](){
-
-				QJsonArray arr ;
-
-				arr.append( "%[" ) ;
-				arr.append( "% [" ) ;
-				arr.append( "<=>" ) ;
-
-				return arr ;
-			}() ) ;
-
-			return obj ;
-		}() ) ;
-
-		return obj ;
-	}() ) ;
+	obj.insert( "ControlJsonStructure",utility::QJsonObj( "lhs",utility::QJsonObj( "containsAny",m ) ) ) ;
 
 	obj.insert( "VersionArgument","--version" ) ;
 
