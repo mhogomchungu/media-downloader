@@ -1035,8 +1035,8 @@ public:
 
 						if( s.size() == 2 ){
 
-							m_height = s[ 0 ].toInt() ;
-							m_width  = s[ 1 ].toInt() ;
+							m_width  = s[ 0 ].toInt() ;
+							m_height = s[ 1 ].toInt() ;
 						}
 
 					}else if( m.contains( "p" ) ){
