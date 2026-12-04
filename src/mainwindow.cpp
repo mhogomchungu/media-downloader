@@ -241,9 +241,12 @@ void MainWindow::setUpSignal( int sig )
 	std::signal( sig,MainWindow::signalHandler ) ;
 }
 
-void MainWindow::closeEvent( QCloseEvent * )
+void MainWindow::closeEvent( QCloseEvent * e )
 {
 	if( m_showTrayIcon ){
+
+		// An accepted event closes the last window and that quits the application
+		e->ignore() ;
 
 		this->hide() ;
 	}else{
