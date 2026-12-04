@@ -1016,6 +1016,9 @@ public:
 					}else{
 						return true ;
 					}
+				}else if( other.mediaInfo().ext() == "mhtml" || other.resolution() == "audio only" ){
+
+					return false ;
 				}else{
 					return this->compareDimensions( other ) ;
 				}
