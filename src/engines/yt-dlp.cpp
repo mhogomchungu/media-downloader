@@ -1210,11 +1210,11 @@ private:
 	}
 	QString fileSizeRaw( const QJsonObject& e )
 	{
-		auto m = e.value( "filesize" ).toInt( -1 ) ;
+		auto m = util::jsonByteCount( e.value( "filesize" ),-1 ) ;
 
 		if( m == -1 ){
 
-			m = e.value( "filesize_approx" ).toInt( -1 ) ;
+			m = util::jsonByteCount( e.value( "filesize_approx" ),-1 ) ;
 
 			if( m == -1 ){
 
@@ -1228,11 +1228,11 @@ private:
 	}
 	QString fileSize( const QJsonObject& e )
 	{
-		auto m = e.value( "filesize" ).toInt( -1 ) ;
+		auto m = util::jsonByteCount( e.value( "filesize" ),-1 ) ;
 
 		if( m == -1 ){
 
-			m = e.value( "filesize_approx" ).toInt( -1 ) ;
+			m = util::jsonByteCount( e.value( "filesize_approx" ),-1 ) ;
 
 			if( m == -1 ){
 

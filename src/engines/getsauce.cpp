@@ -827,7 +827,7 @@ std::vector<engines::engine::baseEngine::mediaInfo> getsauce::mediaProperties( L
 
 		auto resolution = obj.value( "quality" ).toString() ;
 		auto id         = obj.value( "id" ).toString() ;
-		auto sizeRaw    = obj.value( "size" ).toInt() ;
+		auto sizeRaw    = util::jsonByteCount( obj.value( "size" ) ) ;
 		auto size       = locale.formattedDataSize( sizeRaw ) ;
 		auto notes      = obj.value( "info" ).toString() ;
 		auto extension  = obj.value( "ext" ).toString() ;
