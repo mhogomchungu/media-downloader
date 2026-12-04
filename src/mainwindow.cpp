@@ -85,7 +85,14 @@ MainWindow::MainWindow( QApplication& app,
 
 	connect( this,&MainWindow::processEventSignal,this,&MainWindow::processEventSlot,qe ) ;
 
-	connect( &m_trayIcon,&QSystemTrayIcon::activated,[ this ]( QSystemTrayIcon::ActivationReason ){
+	connect( &m_trayIcon,&QSystemTrayIcon::activated,[ this ]( QSystemTrayIcon::ActivationReason e ){
+
+		if( e != QSystemTrayIcon::Trigger ){
+
+			// The context menu must not toggle the window and
+			// a double click has already been reported as a single one
+			return ;
+		}
 
 		if( this->isVisible() ){
 
