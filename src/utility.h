@@ -971,7 +971,7 @@ namespace utility
 	bool platformisFlatPak() ;
 	bool platformIsAppImage() ;
 	bool filenameTooLongError( const QByteArray& ) ;
-	QString truncateFileName( const QByteArray& ) ;
+	QString truncateFileName( const QString&,const QByteArray& ) ;
 	QString shortFileNameTemplate( const QString& ) ;
 	void applyShortFileNameTemplate( QStringList&,const QString& ) ;
 	bool addData( const QByteArray& ) ;

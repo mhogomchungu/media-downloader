@@ -521,7 +521,9 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 
 			if( this->nameTooLongError( m ) ){
 
-				auto name = utility::truncateFileName( m_output ) ;
+				auto path = m_parent.m_ctx.Settings().downloadFolder() ;
+
+				auto name = utility::truncateFileName( path,m_output ) ;
 
 				if( !name.isEmpty() ){
 

@@ -878,7 +878,9 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 		{
 			if( this->nameTooLongError( st ) ){
 
-				auto name = utility::truncateFileName( m_output ) ;
+				auto path = m_parent.m_ctx.Settings().downloadFolder() ;
+
+				auto name = utility::truncateFileName( path,m_output ) ;
 
 				if( !name.isEmpty() ){					
 

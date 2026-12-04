@@ -342,7 +342,7 @@ bool utility::filenameTooLongError( const QByteArray& output )
 	return utils::misc::containsAny( output,"File name too long","Filename too long","WinError 206" ) ;
 }
 
-QString utility::truncateFileName( const QByteArray& output )
+QString utility::truncateFileName( const QString& downloadFolder,const QByteArray& output )
 {
 	auto s = output.lastIndexOf( "-" ) ;
 
@@ -359,7 +359,14 @@ QString utility::truncateFileName( const QByteArray& output )
 		auto m     = utility::local::failedFileName( output ) ;
 		auto title = utility::local::editedFileNameStem( m ) ;
 
-		auto titleSize = 255 - rest.size() ;
+		decltype( rest.size() ) titleSize ;
+
+		if( utility::platformisFlatPak() ){
+
+			titleSize = 255 - ( rest.size() + downloadFolder.size() ) ;
+		}else{
+			titleSize = 255 - rest.size() ;
+		}
 
 		return title.mid( 0,titleSize ) ;
 	}
