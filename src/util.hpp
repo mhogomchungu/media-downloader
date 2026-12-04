@@ -89,6 +89,29 @@ typename std::add_const<T>::type& asConst( T& t )
 template< typename T >
 void asConst( const T&& ) = delete ;
 
+static inline qint64 jsonByteCount( const QJsonValue& value,qint64 fallback = 0 )
+{
+	#if QT_VERSION >= QT_VERSION_CHECK( 6,0,0 )
+		auto count = value.toInteger( fallback ) ;
+
+		return count < 0 ? fallback : count ;
+	#else
+		auto bytes = value.toDouble( -1 ) ;
+
+		if( bytes >= 0 && bytes < 9223372036854775808.0 ){
+
+			auto count = static_cast< qint64 >( bytes ) ;
+
+			if( count == bytes ){
+
+				return count ;
+			}
+		}
+
+		return fallback ;
+	#endif
+}
+
 static inline QStringList splitPreserveQuotes( const QString& e )
 {
 #if QT_VERSION < QT_VERSION_CHECK( 5,15,0 )
