@@ -788,7 +788,7 @@ private:
 
 			return 0 ;
 		}else{
-			auto mm = util::split( util::split( s,'.' )[ 0 ],':' ) ;
+			auto mm = util::split( s,':' ) ;
 
 			if( mm.size() > 2 ){
 
