@@ -102,7 +102,14 @@ library::library( const Context& ctx ) :
 
 	m_table.connect( cc,[ this ]( QTableWidgetItem * c,QTableWidgetItem * p ){
 
+		this->setRenameUiVisible( false ) ;
+
 		m_table.selectRow( c,p,1 ) ;
+	} ) ;
+
+	m_table.connect( &QTableWidget::itemSelectionChanged,[ this ](){
+
+		this->setRenameUiVisible( false ) ;
 	} ) ;
 
 	m_table.connect( &QTableWidget::customContextMenuRequested,this,&library::cxMenuRequested ) ;
@@ -649,6 +656,8 @@ void library::arrangeEntries( int )
 
 void library::showContents( const QString& path )
 {
+	this->setRenameUiVisible( false ) ;
+
 	m_table.get().setHorizontalHeaderItem( 1,new QTableWidgetItem( m_currentPath ) ) ;
 
 	this->disableAll() ;
