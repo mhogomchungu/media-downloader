@@ -122,8 +122,38 @@ private:
 			}
 		}
 	}
+	bool isLink( const std::wstring& w )
+	{
+		WIN32_FIND_DATAW m ;
+
+		auto h = FindFirstFileW( w.data(),&m ) ;
+
+		if( h == INVALID_HANDLE_VALUE ){
+
+			return false ;
+		}
+
+		FindClose( h ) ;
+
+		if( m.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ){
+
+			auto tag = m.dwReserved0 ;
+
+			return tag == IO_REPARSE_TAG_MOUNT_POINT || tag == IO_REPARSE_TAG_SYMLINK ;
+		}else{
+			return false ;
+		}
+	}
 	void removeDirectory( const std::wstring& w,bool removeDirectory )
 	{
+		if( removeDirectory && this->isLink( w ) ){
+
+			// Remove the junction or symlink, never what it points to
+			RemoveDirectoryW( w.data() ) ;
+
+			return ;
+		}
+
 		handle h( w ) ;
 
 		if( h.valid() ){
