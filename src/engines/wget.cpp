@@ -572,6 +572,21 @@ wget::wgetFilter::~wgetFilter()
 {
 }
 
+static QByteArray wgetFileName( const QByteArray& name )
+{
+	if( name.size() >= 2 && name.startsWith( '\'' ) && name.endsWith( '\'' ) ){
+
+		return name.mid( 1,name.size() - 2 ) ;
+	}else if( name.startsWith( "‘" ) && name.endsWith( "’" ) ){
+
+		auto quoteSize = QByteArray( "‘" ).size() ;
+
+		return name.mid( quoteSize,name.size() - 2 * quoteSize ) ;
+	}else{
+		return name ;
+	}
+}
+
 const QByteArray& wget::wgetFilter::processWget1( const QByteArray& line,Logger::Data& e )
 {
 	if( m_title.isEmpty() || m_length.isEmpty() ){
@@ -584,11 +599,7 @@ const QByteArray& wget::wgetFilter::processWget1( const QByteArray& line,Logger:
 
 				if( it.startsWith( "Saving to: " ) ){
 
-					m_title = it.mid( 11 ) ;
-					m_title.replace( "‘","" ) ;
-					m_title.replace( "’","" ) ;
-					m_title.replace( "'","" ) ;
-					m_title.replace( "'","" ) ;
+					m_title = wgetFileName( it.mid( 11 ) ) ;
 
 					break ;
 				}
@@ -765,12 +776,7 @@ void wget::wgetFilter::setwget2Title( const QByteArray& line,const QByteArray& m
 
 			if( m != -1 ){
 
-				auto s = it.mid( 7 ) ;
-
-				s.replace( "‘","" ) ;
-				s.replace( "’","" ) ;
-				s.replace( "'","" ) ;
-				s.replace( "'","" ) ;
+				auto s = wgetFileName( it.mid( m + 7 ) ) ;
 
 				if( m_title != s ){
 
