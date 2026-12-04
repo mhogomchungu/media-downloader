@@ -67,6 +67,8 @@ library::library( const Context& ctx ) :
 
 		}else if( m == "DeleteSelectedItems" ){
 
+			m_continue = true ;
+
 			this->disableAll() ;
 
 			m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -238,6 +240,11 @@ bool library::hasMultipleSelections()
 
 bool library::deletePath( const QString& m )
 {
+	if( !m_continue ){
+
+		return true ;
+	}
+
 	QFileInfo mm( m ) ;
 
 	if( mm.isSymLink() ){
@@ -258,7 +265,7 @@ bool library::deletePath( const QString& m )
 
 void library::deleteEntries( library::iter items )
 {
-	if( items.empty() ){
+	if( items.empty() || !m_continue ){
 
 		return this->enableAll() ;
 	}
@@ -347,6 +354,8 @@ void library::deleteEntry( int row )
 {
 	if( m_table.isSelected( row ) ){
 
+		m_continue = true ;
+
 		this->disableAll() ;
 
 		m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -357,6 +366,8 @@ void library::deleteEntry( int row )
 
 void library::deleteAll()
 {
+	m_continue = true ;
+
 	this->disableAll() ;
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -648,6 +659,8 @@ void library::arrangeEntries( int )
 
 		m_ui.pbLibraryCancel->setEnabled( true ) ;
 
+		m_continue = true ;
+
 		this->arrangeAndShow() ;
 	} ) ;
 
@@ -663,6 +676,8 @@ void library::showContents( const QString& path )
 	this->disableAll() ;
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
+
+	m_continue = true ;
 
 	class meaw
 	{

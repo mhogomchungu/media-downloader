@@ -36,7 +36,6 @@ public:
 	dManager( const QString& path,std::atomic_bool& c ) :
 		m_path( this->setPath( path ) ),m_continue( c )
 	{
-		m_continue = true ;
 	}
 	void removeDirectoryContents()
 	{
@@ -156,7 +155,7 @@ private:
 
 		handle h( w ) ;
 
-		if( h.valid() ){
+		if( h.valid() && m_continue ){
 
 			const auto& mm = h.data() ;
 
@@ -174,7 +173,7 @@ private:
 				}
 			}
 
-			if( removeDirectory ){
+			if( removeDirectory && m_continue ){
 
 				RemoveDirectoryW( w.data() ) ;
 			}
@@ -230,7 +229,6 @@ public:
 		m_path( path.toUtf8().constData() ),
 		m_continue( c )
 	{
-		m_continue = true ;
 	}
 	directoryEntries readAll()
 	{
@@ -274,7 +272,7 @@ private:
 				}
 			}
 
-			if( removeFolder ){
+			if( removeFolder && m_continue ){
 
 				rmdir( pm.data() ) ;
 			}
@@ -369,7 +367,7 @@ bool directoryEntries::valid( const wchar_t * s )
 
 directoryEntries directoryManager::readAll( const QString& e )
 {
-	std::atomic_bool s ;
+	std::atomic_bool s( true ) ;
 
 	return directoryManager::readAll( e,s ) ;
 }
