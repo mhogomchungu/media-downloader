@@ -2050,6 +2050,16 @@ public:
 			return ;
 		}
 
+		if( data.size() < 3 ){
+
+			auto s = data ;
+
+			if( s.trimmed().size() == 0 ){
+
+				return ;
+			}
+		}
+
 		if( this->validJson( humanReadableJson,data ) ){
 
 			return ;

@@ -68,13 +68,17 @@ public:
 		QByteArray m_title ;
 		QByteArray m_length ;
 		QByteArray m_tmp ;
+		QByteArray m_progress ;
+		QByteArray wget1ProgressLine( const QByteArray& ) ;
+		QByteArray wget2ProgressLine( const QByteArray& ) ;
 		engines::engine::baseEngine::preProcessing m_preProcessing ;
 		QByteArray uiText( const QByteArray&,const QByteArray&,const QByteArray& ) ;
-		bool progressLine( const QByteArray& ) ;
 		const QByteArray& processWget1( const QByteArray&,Logger::Data& ) ;
 		const QByteArray& processWget2( const QByteArray&,Logger::Data& ) ;
+		const QByteArray& processWget( const QByteArray& ) ;
 		bool wget2() const ;
-		void setwget2Title( const QByteArray&,const QByteArray&,Logger::Data& ) ;
+		void setwget2Title( const QByteArray&,Logger::Data& ) ;
+		void setwget1Title( const QByteArray& ) ;
 	} ;
 private:
 	void setWgetVersion( const utils::qprocess::outPut& ) ;
