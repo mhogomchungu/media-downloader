@@ -49,11 +49,11 @@
 
 #include <cstring>
 
-QString engines::getEnvPaths( const QString& basePath,const QString& separator ) const
+QString engines::getEnvPaths( const QString& basePath,bool create,const QString& separator ) const
 {
 	auto m = basePath ;
 
-	if( utility::platformIsWindows() ){
+	if( utility::platformIsWindows() && create ){
 
 		QDir dir( basePath ) ;
 
@@ -97,7 +97,7 @@ QProcessEnvironment engines::getEnvPaths() const
 
 		const auto& mm = m_settings.windowsOnly3rdPartyBinPath() ;
 
-		bundledPath = this->getEnvPaths( mm,separator ) ;
+		bundledPath = this->getEnvPaths( mm,false,separator ) ;
 
 	}else if( utility::platformIsOSX() ){
 
@@ -106,7 +106,7 @@ QProcessEnvironment engines::getEnvPaths() const
 		bundledPath += separator + utility::OSX3rdPartyDirPath() ;
 	}
 
-	auto binPath = this->getEnvPaths( basePath,separator ) ;
+	auto binPath = this->getEnvPaths( basePath,true,separator ) ;
 
 	auto sysPath = env.value( "PATH" ) ;
 
