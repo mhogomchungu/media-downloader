@@ -1805,6 +1805,17 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 
 			return m_tmp ;
 		}
+		if( e.contains( "Solving JS challenges using quickjs" ) ){
+
+			if( !m_sjChallengeDisplaced ){
+
+				m_sjChallengeDisplaced = true ;
+
+				m_tmp = QObject::tr( "Solving JavaScript challenges And This May Take A While" ).toUtf8() ;
+
+				return m_tmp ;
+			}
+		}
 	}
 
 	return m_preProcessing.text() ;
