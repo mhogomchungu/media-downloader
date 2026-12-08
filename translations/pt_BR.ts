@@ -1154,6 +1154,10 @@ Exemplo 2: ${gateway}:8080</translation>
         <source>Windows Version: %1&lt;br&gt;&lt;br&gt;</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Solving JavaScript challenges And This May Take A While</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>basicdownloader</name>

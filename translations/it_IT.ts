@@ -1155,6 +1155,10 @@ Per aggiungere più playlist, separale con uno spazio o una nuova riga</translat
         <source>Windows Version: %1&lt;br&gt;&lt;br&gt;</source>
         <translation>Versione Windows: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
+    <message>
+        <source>Solving JavaScript challenges And This May Take A While</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>basicdownloader</name>

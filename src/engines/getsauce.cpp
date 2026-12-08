@@ -728,7 +728,7 @@ private:
 
 				name = "Merging: " + info.fileName() ;
 			}else{
-				name = "Downloading: " + info.fileName() ;
+				name = info.fileName() ;
 			}
 		}
 
