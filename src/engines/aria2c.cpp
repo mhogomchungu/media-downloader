@@ -289,11 +289,29 @@ const QByteArray& aria2c::aria2c_dlFilter::operator()( Logger::Data& s )
 
 		const auto& e = m.data() ;
 
+		auto b = e.indexOf( "filename%3D" ) ;
+
+		if( b != -1 ){
+
+			auto r = e.mid( b + 11 ) ;
+
+			b = r.indexOf( "&" ) ;
+
+			if( b != -1 ){
+
+				m_fileName = r.mid( 0,b ) ;
+
+				s.addFileName( m_fileName ) ;
+			}
+		}
 		if( e.contains( " Download complete: " ) ){
 
-			m_fileName = e.mid( e.indexOf( " Download complete: " ) + 20 ) ;
+			if( m_fileName.isEmpty() ){
 
-			s.addFileName( m_fileName ) ;
+				m_fileName = e.mid( e.indexOf( " Download complete: " ) + 20 ) ;
+
+				s.addFileName( m_fileName ) ;
+			}
 
 			break ;
 
@@ -331,6 +349,11 @@ const QByteArray& aria2c::aria2c_dlFilter::operator()( Logger::Data& s )
 		m_tmp = mm.mid( w ) ;
 
 		aria2c::trimProgressLine( m_tmp ) ;
+
+		if( !m_fileName.isEmpty() ){
+
+			m_tmp = m_fileName + "\n" + m_tmp ;
+		}
 
 		return m_tmp ;
 	}
