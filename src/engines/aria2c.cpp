@@ -360,9 +360,76 @@ const QByteArray& aria2c::aria2c_dlFilter::operator()( Logger::Data& s )
 
 	if( m_fileName.isEmpty() ){
 
-		return m_preProcessing.text() ;
+		if( s.doneDownloading() ){
+
+			if( data.size() ){
+
+				auto url = this->url( data[ 0 ] ) ;
+
+				auto fileName = this->fileName( url ) ;
+
+				if( fileName.isEmpty() ){
+
+					if( !url.isEmpty() ){
+
+						m_fileName = url ;
+
+						return m_fileName ;
+					}
+				}else{
+					m_fileName = fileName ;
+
+					s.addFileName( m_fileName ) ;
+
+					return m_fileName ;
+				}
+			}
+
+			m_tmp.clear() ;
+
+			return m_tmp ;
+		}else{
+			return m_preProcessing.text() ;
+		}
 	}else{
 		return m_fileName ;
+	}
+}
+
+QByteArray aria2c::aria2c_dlFilter::url( const QByteArray& m )
+{
+	auto s = m.lastIndexOf( " " ) ;
+
+	if( s == -1 ){
+
+		return {} ;
+	}else{
+		auto e = m.mid( s + 1 ).mid( 1 ) ;
+
+		e.chop( 1 ) ;
+
+		return e ;
+	}
+}
+
+QByteArray aria2c::aria2c_dlFilter::fileName( const QByteArray& m )
+{
+	auto s = m.lastIndexOf( "/" ) ;
+
+	if( s == -1 ){
+
+		return {} ;
+	}else{
+		auto e = m.mid( s + 1 ) ;
+
+		e.chop( 1 ) ;
+
+		if( e.contains( "." ) ){
+
+			return e ;
+		}else{
+			return {} ;
+		}
 	}
 }
 

@@ -51,6 +51,8 @@ public:
 		QByteArray m_tmp ;
 		QByteArray m_fileName ;
 		int m_processId ;
+		QByteArray url( const QByteArray& ) ;
+		QByteArray fileName( const QByteArray& ) ;
 	} ;
 
 	engines::engine::baseEngine::FilterOutPut filterOutput( int ) override ;
