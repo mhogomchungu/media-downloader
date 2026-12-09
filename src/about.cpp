@@ -116,7 +116,6 @@ QString about::QtAndWindowsVersion()
 		auto m = utility::OperatingSystemVersion().toString() ;
 
 		a += QObject::tr( "Windows Version: %1<br><br>" ).arg( m ) ;
-
 	}
 
 	return a ;

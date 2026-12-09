@@ -1631,6 +1631,7 @@ void configure::enableAll()
 	m_ui.cbConfigureUseSystemSupportingEngine->setEnabled( true ) ;
 	m_ui.cbConfigureUseSystemEngine->setEnabled( true ) ;
 
+	m_ui.pbOpenExtensionFolder->setEnabled( true ) ;
 	m_ui.labelConfigureOptionsToAdd->setEnabled( true ) ;
 	m_ui.label_3->setEnabled( true ) ;
 	m_ui.label_4->setEnabled( true ) ;
@@ -1722,6 +1723,7 @@ void configure::textAlignmentChanged( Qt::LayoutDirection z )
 
 void configure::disableAll()
 {
+	m_ui.pbOpenExtensionFolder->setEnabled( false ) ;
 	m_ui.cbConfigureUseSystemSupportingEngine->setEnabled( false ) ;
 	m_ui.cbConfigureUseSystemEngine->setEnabled( false ) ;
 	m_ui.rbUseManualProxy->setEnabled( false ) ;

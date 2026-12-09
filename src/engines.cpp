@@ -544,7 +544,6 @@ void engines::updateEngines( int id )
 			this->engineAdd( this->getSupportingEngineByName( "quickjs-ng" ),id ) ;
 		}else{
 			this->engineAdd( this->getSupportingEngineByName( "deno" ),id ) ;
-
 		}
 	}
 

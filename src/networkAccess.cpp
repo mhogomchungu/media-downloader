@@ -313,7 +313,6 @@ void networkAccess::emDownloader1( networkAccess::updateMDOptions md,const utils
 					for( const auto& it : e ){
 
 						grandParent.failedToRename( name,path1,path2,it,id ) ;
-
 					}
 				}
 				void setParent( meaw * p )
@@ -407,7 +406,6 @@ void networkAccess::emDownloader( networkAccess::updateMDOptions md,const utils:
 				for( const auto& it : e ){
 
 					grandParent.failedToRemove( name,path,it,id ) ;
-
 				}
 			}
 			void setParent( meaw * p )
@@ -926,7 +924,6 @@ void networkAccess::extractArchiveOuput1( networkAccess::Opts opts ) const
 				for( const auto& it : e ){
 
 					grandParent.failedToRename( name,status.src(),status.dst(),it,id ) ;
-
 				}
 			}
 			void setParent( meaw * p )
@@ -1141,7 +1138,6 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 						engines::engine::baseEngine::removeFilesStatus m( path,it ) ;
 
 						grandParent.failedToRemove( opts.engine().name(),m,opts.id ) ;
-
 					}
 				}
 				void setParent( meaw * p )
