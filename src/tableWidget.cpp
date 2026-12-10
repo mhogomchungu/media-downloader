@@ -199,6 +199,11 @@ bool tableWidget::compare( const QString& a,const QString& b,bool ascending )
 	auto aaa = tableWidget::makeClean( a ).toDouble( &aa ) ;
 	auto bbb = tableWidget::makeClean( b ).toDouble( &bb ) ;
 
+	if( aa != bb ){
+
+		return ascending ? aa : bb ;
+	}
+
 	if( ascending ){
 
 		if( aa && bb ){

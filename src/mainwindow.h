@@ -23,6 +23,7 @@
 #include <QMainWindow>
 #include <QCloseEvent>
 #include <QSystemTrayIcon>
+#include <QTimer>
 #include <QString>
 #include <QStringList>
 #include <QMenu>
@@ -58,6 +59,7 @@ public:
 	void keyPressEvent( QKeyEvent * ) override ;
 	~MainWindow() override ;
 private:
+	void showNotification( const QString&,const QString& ) ;
 	signals:
 	void processEventSignal( const QByteArray& ) ;
 private:
@@ -138,6 +140,7 @@ private:
 
 	bool m_dataNotSaved = true ;
 	QSystemTrayIcon m_trayIcon ;
+	QTimer m_hideTrayIcon ;
 	QApplication& m_qApp ;
 	QString m_appName ;
 	setUpMainWindow m_ui ;

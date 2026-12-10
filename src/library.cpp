@@ -67,6 +67,8 @@ library::library( const Context& ctx ) :
 
 		}else if( m == "DeleteSelectedItems" ){
 
+			m_continue = true ;
+
 			this->disableAll() ;
 
 			m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -102,7 +104,14 @@ library::library( const Context& ctx ) :
 
 	m_table.connect( cc,[ this ]( QTableWidgetItem * c,QTableWidgetItem * p ){
 
+		this->setRenameUiVisible( false ) ;
+
 		m_table.selectRow( c,p,1 ) ;
+	} ) ;
+
+	m_table.connect( &QTableWidget::itemSelectionChanged,[ this ](){
+
+		this->setRenameUiVisible( false ) ;
 	} ) ;
 
 	m_table.connect( &QTableWidget::customContextMenuRequested,this,&library::cxMenuRequested ) ;
@@ -231,6 +240,11 @@ bool library::hasMultipleSelections()
 
 bool library::deletePath( const QString& m )
 {
+	if( !m_continue ){
+
+		return true ;
+	}
+
 	QFileInfo mm( m ) ;
 
 	if( mm.isSymLink() ){
@@ -251,7 +265,7 @@ bool library::deletePath( const QString& m )
 
 void library::deleteEntries( library::iter items )
 {
-	if( items.empty() ){
+	if( items.empty() || !m_continue ){
 
 		return this->enableAll() ;
 	}
@@ -340,6 +354,8 @@ void library::deleteEntry( int row )
 {
 	if( m_table.isSelected( row ) ){
 
+		m_continue = true ;
+
 		this->disableAll() ;
 
 		m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -350,6 +366,8 @@ void library::deleteEntry( int row )
 
 void library::deleteAll()
 {
+	m_continue = true ;
+
 	this->disableAll() ;
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
@@ -641,6 +659,8 @@ void library::arrangeEntries( int )
 
 		m_ui.pbLibraryCancel->setEnabled( true ) ;
 
+		m_continue = true ;
+
 		this->arrangeAndShow() ;
 	} ) ;
 
@@ -649,11 +669,15 @@ void library::arrangeEntries( int )
 
 void library::showContents( const QString& path )
 {
+	this->setRenameUiVisible( false ) ;
+
 	m_table.get().setHorizontalHeaderItem( 1,new QTableWidgetItem( m_currentPath ) ) ;
 
 	this->disableAll() ;
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
+
+	m_continue = true ;
 
 	class meaw
 	{
