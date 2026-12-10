@@ -677,6 +677,22 @@ const QByteArray& wget::wgetFilter::processWget( const QByteArray& m )
 	return m_tmp ;
 }
 
+QByteArray wget::wgetFilter::wgetFileName( const QByteArray& name )
+{
+	if( name.size() >= 2 && name.startsWith( '\'' ) && name.endsWith( '\'' ) ){
+
+		return name.mid( 1,name.size() - 2 ) ;
+
+	}else if( name.startsWith( "‘" ) && name.endsWith( "’" ) ){
+
+		auto quoteSize = QByteArray( "‘" ).size() ;
+
+		return name.mid( quoteSize,name.size() - 2 * quoteSize ) ;
+	}else{
+		return name ;
+	}
+}
+
 bool wget::wgetFilter::wget2() const
 {
 	return m_isWget2 || m_isWget2_legacy ;
@@ -694,12 +710,7 @@ void wget::wgetFilter::setwget2Title( const QByteArray& line,Logger::Data& e )
 
 			if( m != -1 ){
 
-				auto s = it.mid( 7 ) ;
-
-				s.replace( "‘","" ) ;
-				s.replace( "’","" ) ;
-				s.replace( "'","" ) ;
-				s.replace( "'","" ) ;
+				auto s = this->wgetFileName( it.mid( m + 7 ) ) ;
 
 				if( m_title != s ){
 
@@ -764,11 +775,7 @@ void wget::wgetFilter::setwget1Title( const QByteArray& line )
 
 				if( it.startsWith( "Saving to: " ) ){
 
-					m_title = it.mid( 11 ) ;
-					m_title.replace( "‘","" ) ;
-					m_title.replace( "’","" ) ;
-					m_title.replace( "'","" ) ;
-					m_title.replace( "'","" ) ;
+					m_title = this->wgetFileName( it.mid( 11 ) ) ;
 
 					break ;
 				}

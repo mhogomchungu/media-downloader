@@ -76,6 +76,7 @@ public:
 		const QByteArray& processWget1( const QByteArray&,Logger::Data& ) ;
 		const QByteArray& processWget2( const QByteArray&,Logger::Data& ) ;
 		const QByteArray& processWget( const QByteArray& ) ;
+		QByteArray wgetFileName( const QByteArray& name );
 		bool wget2() const ;
 		void setwget2Title( const QByteArray&,Logger::Data& ) ;
 		void setwget1Title( const QByteArray& ) ;
