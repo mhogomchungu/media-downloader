@@ -36,7 +36,6 @@ public:
 	dManager( const QString& path,std::atomic_bool& c ) :
 		m_path( this->setPath( path ) ),m_continue( c )
 	{
-		m_continue = true ;
 	}
 	void removeDirectoryContents()
 	{
@@ -122,11 +121,41 @@ private:
 			}
 		}
 	}
+	bool isLink( const std::wstring& w )
+	{
+		WIN32_FIND_DATAW m ;
+
+		auto h = FindFirstFileW( w.data(),&m ) ;
+
+		if( h == INVALID_HANDLE_VALUE ){
+
+			return false ;
+		}
+
+		FindClose( h ) ;
+
+		if( m.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ){
+
+			auto tag = m.dwReserved0 ;
+
+			return tag == IO_REPARSE_TAG_MOUNT_POINT || tag == IO_REPARSE_TAG_SYMLINK ;
+		}else{
+			return false ;
+		}
+	}
 	void removeDirectory( const std::wstring& w,bool removeDirectory )
 	{
+		if( removeDirectory && this->isLink( w ) ){
+
+			// Remove the junction or symlink, never what it points to
+			RemoveDirectoryW( w.data() ) ;
+
+			return ;
+		}
+
 		handle h( w ) ;
 
-		if( h.valid() ){
+		if( h.valid() && m_continue ){
 
 			const auto& mm = h.data() ;
 
@@ -144,7 +173,7 @@ private:
 				}
 			}
 
-			if( removeDirectory ){
+			if( removeDirectory && m_continue ){
 
 				RemoveDirectoryW( w.data() ) ;
 			}
@@ -200,7 +229,6 @@ public:
 		m_path( path.toUtf8().constData() ),
 		m_continue( c )
 	{
-		m_continue = true ;
 	}
 	directoryEntries readAll()
 	{
@@ -244,7 +272,7 @@ private:
 				}
 			}
 
-			if( removeFolder ){
+			if( removeFolder && m_continue ){
 
 				rmdir( pm.data() ) ;
 			}
@@ -339,7 +367,7 @@ bool directoryEntries::valid( const wchar_t * s )
 
 directoryEntries directoryManager::readAll( const QString& e )
 {
-	std::atomic_bool s ;
+	std::atomic_bool s( true ) ;
 
 	return directoryManager::readAll( e,s ) ;
 }
