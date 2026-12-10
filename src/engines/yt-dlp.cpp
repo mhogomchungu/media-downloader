@@ -1002,6 +1002,9 @@ public:
 					}else{
 						return true ;
 					}
+				}else if( other.mediaInfo().ext() == "mhtml" || other.resolution() == "audio only" ){
+
+					return false ;
 				}else{
 					return this->compareDimensions( other ) ;
 				}
@@ -1018,8 +1021,8 @@ public:
 
 						if( s.size() == 2 ){
 
-							m_height = s[ 0 ].toInt() ;
-							m_width  = s[ 1 ].toInt() ;
+							m_width  = s[ 0 ].toInt() ;
+							m_height = s[ 1 ].toInt() ;
 						}
 
 					}else if( m.contains( "p" ) ){
@@ -1126,7 +1129,7 @@ private:
 
 			ss = QString( "Proto: %1\n" ).arg( proto ) ;
 		}else{
-			auto m = QString( "Proto: %1%2\ncontainer: %2\n" ) ;
+			auto m = QString( "Proto: %1\ncontainer: %2\n" ) ;
 			ss = m.arg( proto,container ) ;
 		}
 
@@ -1196,11 +1199,11 @@ private:
 	}
 	QString fileSizeRaw( const QJsonObject& e )
 	{
-		auto m = e.value( "filesize" ).toInt( -1 ) ;
+		auto m = util::jsonByteCount( e.value( "filesize" ),-1 ) ;
 
 		if( m == -1 ){
 
-			m = e.value( "filesize_approx" ).toInt( -1 ) ;
+			m = util::jsonByteCount( e.value( "filesize_approx" ),-1 ) ;
 
 			if( m == -1 ){
 
@@ -1214,11 +1217,11 @@ private:
 	}
 	QString fileSize( const QJsonObject& e )
 	{
-		auto m = e.value( "filesize" ).toInt( -1 ) ;
+		auto m = util::jsonByteCount( e.value( "filesize" ),-1 ) ;
 
 		if( m == -1 ){
 
-			m = e.value( "filesize_approx" ).toInt( -1 ) ;
+			m = util::jsonByteCount( e.value( "filesize_approx" ),-1 ) ;
 
 			if( m == -1 ){
 

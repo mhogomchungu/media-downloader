@@ -112,7 +112,7 @@ std::vector<engines::engine::baseEngine::mediaInfo> you_get::mediaProperties( Lo
 			auto a  = oo.value( "itag" ).toString() ;
 			auto b  = oo.value( "container" ).toString() ;
 			auto c  = oo.value( "quality" ).toString().replace( " ","\n" ) ;
-			auto d  = oo.value( "size" ).toInt() ;
+			auto d  = util::jsonByteCount( oo.value( "size" ) ) ;
 			auto e  = locale.formattedDataSize( d ) ;
 			auto f  = QString::number( d ) ;
 			auto g = "type: " + oo.value( "type" ).toString() ;
