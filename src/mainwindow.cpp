@@ -85,14 +85,31 @@ MainWindow::MainWindow( QApplication& app,
 
 	connect( this,&MainWindow::processEventSignal,this,&MainWindow::processEventSlot,qe ) ;
 
-	connect( &m_trayIcon,&QSystemTrayIcon::activated,[ this ]( QSystemTrayIcon::ActivationReason ){
+	connect( &m_trayIcon,&QSystemTrayIcon::activated,[ this ]( QSystemTrayIcon::ActivationReason e ){
+
+		if( e != QSystemTrayIcon::Trigger ){
+
+			// The context menu must not toggle the window and
+			// a double click has already been reported as a single one
+			return ;
+		}
 
 		if( this->isVisible() ){
 
-			this->hide() ;
+			if( m_showTrayIcon ){
+
+				this->hide() ;
+			}
 		}else{
 			this->show() ;
 		}
+	} ) ;
+
+	m_hideTrayIcon.setSingleShot( true ) ;
+
+	connect( &m_hideTrayIcon,&QTimer::timeout,this,[ this ](){
+
+		m_trayIcon.setVisible( m_showTrayIcon ) ;
 	} ) ;
 
 	if( m_showTrayIcon ){
@@ -204,18 +221,31 @@ void MainWindow::saveData()
 
 void MainWindow::notifyOnDownloadComplete( const QString& e )
 {
-	auto m = QSystemTrayIcon::Information ;
-	auto s = m_settings.desktopNotificationTimeOut() ;
-
-	m_trayIcon.showMessage( "Download Complete",e,m,s ) ;
+	this->showNotification( "Download Complete",e ) ;
 }
 
 void MainWindow::notifyOnAllDownloadComplete( const QString& e )
 {
+	this->showNotification( "All Downloads Complete",e ) ;
+}
+
+void MainWindow::showNotification( const QString& title,const QString& e )
+{
 	auto m = QSystemTrayIcon::Information ;
 	auto s = m_settings.desktopNotificationTimeOut() ;
 
-	m_trayIcon.showMessage( "All Downloads Complete",e,m,s ) ;
+	if( !m_trayIcon.isVisible() ){
+
+		// A hidden tray icon ignores showMessage()
+		m_trayIcon.show() ;
+	}
+
+	if( !m_showTrayIcon ){
+
+		m_hideTrayIcon.start( s + 1000 ) ;
+	}
+
+	m_trayIcon.showMessage( title,e,m,s ) ;
 }
 
 MainWindow::~MainWindow()
@@ -241,9 +271,12 @@ void MainWindow::setUpSignal( int sig )
 	std::signal( sig,MainWindow::signalHandler ) ;
 }
 
-void MainWindow::closeEvent( QCloseEvent * )
+void MainWindow::closeEvent( QCloseEvent * e )
 {
 	if( m_showTrayIcon ){
+
+		// An accepted event closes the last window and that quits the application
+		e->ignore() ;
 
 		this->hide() ;
 	}else{
