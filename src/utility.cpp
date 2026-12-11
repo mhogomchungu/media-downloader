@@ -121,9 +121,11 @@ static QString failedFileName( const QByteArray& output )
 {
 	const auto lines = QString::fromUtf8( output ).split( '\n' ) ;
 
-	for( auto it = lines.crbegin() ; it != lines.crend() ; ++it ){
+	auto iter = utility::reverseIterator( lines ) ;
 
-		const auto& line = *it ;
+	while( iter.hasNext() ){
+
+		const auto& line = iter.next() ;
 
 		if( !utility::filenameTooLongError( line.toUtf8() ) ){
 

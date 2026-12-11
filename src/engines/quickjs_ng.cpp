@@ -160,10 +160,10 @@ quickjs_ng::quickjs_ng( const engines& e,const engines::engine& s,QJsonObject& )
 
 utils::misc::string quickjs_ng::win32ExeName()
 {
-	return "qjs-windows-x86.exe" ;
+	return { "qjs-windows-x86.exe" } ;
 }
 
 utils::misc::string quickjs_ng::win64ExeName()
 {
-	return "qjs-windows-x86_64.exe" ;
+	return { "qjs-windows-x86_64.exe" } ;
 }

@@ -888,7 +888,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 
 					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
-					QTimer::singleShot( 0,&m_parent,[ this ](){
+					utility::postEvent( [ this ](){
 
 						auto s = m_downloadRecursively ;
 

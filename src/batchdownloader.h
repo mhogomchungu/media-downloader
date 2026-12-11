@@ -445,9 +445,9 @@ private:
 
 						auto m = utility::shortFileNameTemplate( name ) ;
 
-						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
+						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;						
 
-						QTimer::singleShot( 0,&m_parent,[ this ](){
+						utility::postEvent( [ this ](){
 
 							if( m_recursive ){
 

@@ -87,6 +87,35 @@ namespace utility
 		impl::qJsonArrJoin( arr,std::forward< Args >( args ) ... ) ;
 		return arr ;
 	}
+	template< typename Function >
+	void postEvent( Function function )
+	{
+		class meaw : public QObject
+		{
+		public:
+			meaw( Function function ) : m_function( std::move( function ) )
+			{
+				m_timer.setSingleShot( true ) ;
+
+				auto conn = Qt::QueuedConnection ;
+
+				QObject::connect( &m_timer,&QTimer::timeout,this,&meaw::slot,conn ) ;
+
+				m_timer.start() ;
+			}
+		private:
+			void slot()
+			{
+				m_function() ;
+
+				this->deleteLater() ;
+			}
+			Function m_function ;
+			QTimer m_timer ;
+		} ;
+
+		new meaw( std::move( function ) ) ;
+	}
 	template< typename T >
 	class vector
 	{
