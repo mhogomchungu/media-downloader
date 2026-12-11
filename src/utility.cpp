@@ -339,6 +339,92 @@ static QStringList listOptionsFromDownloadOptions( const QString& e )
 
 }
 
+QJsonArray utility::formatConfigDataFromSaving( const QJsonArray& array,
+						const QString& title,
+						const QString& opt1,
+						const QString& opt2 )
+{
+	QJsonArray result ;
+
+	for( const auto& it : array ){
+
+		auto obj = it.toObject() ;
+
+		const auto opts = obj.value( title + "Opts" ).toArray() ;
+
+		for( const auto& xt : opts ){
+
+			QJsonObject oo ;
+
+			auto mm = xt.toObject() ;
+
+			oo.insert( title,obj.value( title ).toString() ) ;
+			oo.insert( opt1,mm.value( opt1 ).toString() ) ;
+			oo.insert( opt2,mm.value( opt2 ).toString() ) ;
+
+			result.append( std::move( oo ) ) ;
+		}
+	}
+
+	return result ;
+}
+
+QJsonArray utility::formatConfigDataForSaving( const QJsonArray& array,const QString& header )
+{
+	struct engine
+	{
+		engine( QString s,QJsonObject r ) :
+			name( std::move( s ) )
+		{
+			opts.append( std::move( r ) ) ;
+		}
+		QString name ;
+		QJsonArray opts ;
+	} ;
+
+	std::vector< engine > engines ;
+
+	for( const auto& it : array ){
+
+		auto obj = it.toObject() ;
+
+		auto name = obj.value( header ).toString() ;
+
+		obj.remove( header ) ;
+
+		bool found = false ;
+
+		for( auto& xt : engines ){
+
+			if( xt.name == name ){
+
+				found = true ;
+
+				xt.opts.append( std::move( obj ) ) ;
+			}
+		}
+
+		if( !found ){
+
+			engines.emplace_back( std::move( name ),std::move( obj ) ) ;
+		}
+	}
+
+	QJsonArray result ;
+
+	for( auto& xt : engines ){
+
+		QJsonObject obj ;
+
+		obj.insert( header,xt.name ) ;
+		obj.insert( header + "Opts",std::move( xt.opts ) ) ;
+
+		result.append( std::move( obj ) ) ;
+	}
+
+	return result ;
+}
+
 bool utility::filenameTooLongError( const QByteArray& output )
 {
 	return utils::misc::containsAny( output,"File name too long","Filename too long","WinError 206" ) ;

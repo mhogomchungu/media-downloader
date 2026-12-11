@@ -147,7 +147,7 @@ private:
 			{
 				auto o = this->toJson() ;
 
-				o.insert( "engineName",this->engineName() ) ;
+				o.insert( "engine",this->engineName() ) ;
 				o.insert( "options",this->opts() ) ;
 				o.insert( "default",e ) ;
 
@@ -157,7 +157,7 @@ private:
 			{
 				auto o = this->toJson() ;
 
-				o.insert( "engineName",this->engineName() ) ;
+				o.insert( "engine",this->engineName() ) ;
 				o.insert( "options",e ) ;
 				o.insert( "default",this->inUseStr() ) ;
 
@@ -169,13 +169,13 @@ private:
 
 				obj.insert( "default","yes" ) ;
 				obj.insert( "options",options ) ;
-				obj.insert( "engineName",engineName ) ;
+				obj.insert( "engine",engineName ) ;
 
 				return obj ;
 			}
 			static QString engineName( const QJsonObject& m )
 			{
-				return m.value( "engineName" ).toString() ;
+				return m.value( "engine" ).toString() ;
 			}
 			static QString options( const QJsonObject& m )
 			{
@@ -192,7 +192,8 @@ private:
 		private:
 			QJsonObject m_qJsonObject ;
 		} ;
-		downloadDefaultOptions( const Context&,const QString& ) ;
+		downloadDefaultOptions( const Context&,bool,const QString& ) ;
+		void readNewFormat( const QJsonArray& ) ;
 		void save() ;
 		bool isEmpty( const QString& ) ;
 		void replace( const QString& engineName,const QString& oldOptions,const QString& newOptions ) ;
@@ -360,6 +361,7 @@ private:
 		}
 	private:
 		QString m_path ;
+		bool m_downloadDefaultOptions ;
 		QJsonArray m_array ;
 	};
 

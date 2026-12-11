@@ -865,6 +865,8 @@ namespace utility
 	bool runningGitVersion( const QString& ) ;
 	bool Qt6Version() ;
 	bool Qt5Version() ;
+	QJsonArray formatConfigDataForSaving( const QJsonArray&,const QString& ) ;
+	QJsonArray formatConfigDataFromSaving( const QJsonArray&,const QString&,const QString&,const QString& ) ;
 	const QString& fakeRunningVersionOfMediaDownloader() ;
 	QString runningVersionOfMediaDownloader() ;
 	QString aboutVersionInfo() ;

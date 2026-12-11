@@ -44,8 +44,8 @@ configure::configure( const Context& ctx ) :
 	m_tableUrlToDefaultEngine( *m_ui.tableWidgetConfigureUrl,0,m_ctx.mainWidget().font() ),
 	m_tableDefaultDownloadOptions( *m_ui.tableWidgetEnginesDefaultOptions,0,m_ctx.mainWidget().font() ),
 	m_presetOptions( m_ctx,m_settings ),
-	m_downloadDefaultOptions( m_ctx,"downloadDefaultOptions.json" ),
-	m_downloadEngineDefaultOptions( m_ctx,"downloadEngineDefaultOptions.json" )
+	m_downloadDefaultOptions( m_ctx,true,"downloadDefaultOptions.json" ),
+	m_downloadEngineDefaultOptions( m_ctx,false,"downloadEngineDefaultOptions.json" )
 {
 	m_ui.pbConfigureSetPathToCookieFile->setIcon( m_settings.getIcon( "cookie" ) ) ;
 	m_ui.pbOpenThemeFolder->setIcon( m_settings.getIcon( "extensions" ) ) ;
@@ -1502,9 +1502,10 @@ void configure::setEngineOptions( const QString& e,engineOptions tab )
 
 				if( engineName.isEmpty() || engineName == e.engine ){
 
-					m_tableUrlToDefaultEngine.add( std::move( obj ),
-								       e.url,
-								       e.downloadOptions ) ;
+					const auto& a = e.url ;
+					const auto& b = e.downloadOptions ;
+
+					m_tableUrlToDefaultEngine.add( std::move( obj ),a,b ) ;
 				}
 
 				return false ;
@@ -1841,7 +1842,19 @@ configure::presetOptions::presetOptions( const Context& ctx,settings& ) :
 
 	if( json.valid() ){
 
-		m_array = json.toArray() ;
+		auto arr = json.toArray() ;
+
+		if( arr.size() ){
+
+			auto value = arr[ 0 ].toObject().value( "options" ) ;
+
+			if( value.isUndefined() ){
+
+				m_array = utility::formatConfigDataFromSaving( arr,"website","uiName","options" ) ;
+			}else{
+				m_array = std::move( arr ) ;
+			}
+		}
 	}
 }
 
@@ -1851,7 +1864,9 @@ void configure::presetOptions::save()
 
 	if( f.open( QIODevice::WriteOnly | QIODevice::Truncate ) ){
 
-		f.write( QJsonDocument( m_array ).toJson( QJsonDocument::Indented ) ) ;
+		auto m = utility::formatConfigDataForSaving( m_array,"website" ) ;
+
+		f.write( QJsonDocument( m ).toJson( QJsonDocument::Indented ) ) ;
 	}
 }
 
@@ -2037,8 +2052,9 @@ configure::presetEntry::presetEntry( const QString& ui,const QString& op,const Q
 	}
 }
 
-configure::downloadDefaultOptions::downloadDefaultOptions( const Context& ctx,const QString& name ) :
-	m_path( ctx.Engines().engineDirPaths().dataPath( name ) )
+configure::downloadDefaultOptions::downloadDefaultOptions( const Context& ctx,bool s,const QString& name ) :
+	m_path( ctx.Engines().engineDirPaths().dataPath( name ) ),
+	m_downloadDefaultOptions( s )
 {
 	if( QFile::exists( m_path ) ){
 
@@ -2050,9 +2066,33 @@ configure::downloadDefaultOptions::downloadDefaultOptions( const Context& ctx,co
 
 			if( json.valid() ){
 
-				m_array = json.toArray() ;
+				auto array = json.toArray() ;
+
+				if( array.size() ){
+
+					auto type = m_downloadDefaultOptions ? "url" : "options" ;
+
+					auto value = array[ 0 ].toObject().value( type ) ;
+
+					if( value.isUndefined() ){
+
+						this->readNewFormat( array ) ;
+					}else{
+						m_array = std::move( array ) ;
+					}
+				}
 			}
 		}
+	}
+}
+
+void configure::downloadDefaultOptions::readNewFormat( const QJsonArray& array )
+{
+	if( m_downloadDefaultOptions ){
+
+		m_array = utility::formatConfigDataFromSaving( array,"engine","downloadOption","url" ) ;
+	}else{
+		m_array = utility::formatConfigDataFromSaving( array,"engine","default","options" ) ;
 	}
 }
 
@@ -2062,7 +2102,9 @@ void configure::downloadDefaultOptions::save()
 
 	if( f.open( QIODevice::WriteOnly | QIODevice::Truncate ) ){
 
-		f.write( QJsonDocument( m_array ).toJson( QJsonDocument::Indented ) ) ;
+		auto m = utility::formatConfigDataForSaving( m_array,"engine" ) ;
+
+		f.write( QJsonDocument( m ).toJson( QJsonDocument::Indented ) ) ;
 	}
 }
 
@@ -2078,7 +2120,7 @@ bool configure::downloadDefaultOptions::isEmpty( const QString& m )
 {
 	for( const auto it : util::asConst( m_array ) ){
 
-		auto s = it.toObject().value( "engineName" ).toString() ;
+		auto s = it.toObject().value( "engine" ).toString() ;
 
 		if( s == m ){
 
