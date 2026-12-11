@@ -44,7 +44,7 @@ QJsonObject aria2c::set( QJsonObject obj,const QJsonObject& )
 
 	obj.insert( "DefaultListCmdOptions",QJsonArray() ) ;
 
-	if( utility::platformIsWindows() ){
+	if( utility::platformIsWindows() || utility::platformisFlatPak() ){
 
 		obj.insert( "DownloadUrl","https://api.github.com/repos/motrixapp/aria2/releases/latest" ) ;
 	}
@@ -151,9 +151,20 @@ bool aria2c::foundNetworkUrl( const QString& e )
 		}else{
 			return e.endsWith( "win32-x64.zip" ) ;
 		}
-	}else{
-		return false ;
+
+	}else if( utility::platformisFlatPak() ){
+
+		if( cpu.aarch64() ){
+
+			return e.endsWith( "-linux-arm64.tar.gz" ) ;
+
+		}else if( cpu.x86_64()){
+
+			return e.endsWith( "-linux-x64.tar.gz" ) ;
+		}
 	}
+
+	return false ;
 }
 
 QByteArray& aria2c::trimProgressLine( QByteArray& e )
