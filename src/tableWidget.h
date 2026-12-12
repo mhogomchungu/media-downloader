@@ -309,6 +309,7 @@ public:
 	static QString makeClean( const QString& e ) ;
 	static bool compare( const QString&,const QString&,bool ) ;
 
+	QString typeToString( tableWidget::type ) ;
 	void setDownloadingOptions( tableWidget::type,
 				    int row,
 				    const QString& options,
@@ -376,6 +377,15 @@ public:
 		QObject::connect( &m_table,m,std::move( c ) ) ;
 	}
 private:
+	class clearOpts
+	{
+	public:
+		clearOpts( tableWidget& m ) ;
+		QStringList exec( const QStringList& mm ) ;
+	private:
+		bool found( const QString& s ) ;
+		QStringList m_opts ;
+	} ;
 	tableWidget::entry& item( int s )
 	{
 		return m_items[ static_cast< size_t >( s ) ] ;

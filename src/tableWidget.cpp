@@ -24,58 +24,67 @@
 #include <QHeaderView>
 #include <QBuffer>
 
+QString tableWidget::typeToString( tableWidget::type type )
+{
+	if( type == tableWidget::type::DownloadOptions ){
+
+		return utility::stringConstants::downloadOptions() + ": " ;
+
+	}else if( type == tableWidget::type::EngineName ){
+
+		return utility::stringConstants::engineName() ;
+
+	}else if( type == tableWidget::type::subtitleOption ){
+
+		return utility::stringConstants::subtitle() + ": " ;
+
+	}else if( type == tableWidget::type::DownloadExtendedOptions ){
+
+		return utility::stringConstants::downloadExtendedOptions() + ": " ;
+
+	}else if( type == tableWidget::type::DownloadTimeInterval ){
+
+		return utility::stringConstants::downloadTimeInterval() + ": " ;
+
+	}else if( type == tableWidget::type::DownloadChapters ){
+
+		return utility::stringConstants::downloadChapters() + ": " ;
+	}else{
+		return utility::stringConstants::splitByChapters() + ": " ;
+	}
+}
+
 void tableWidget::setDownloadingOptions( tableWidget::type type,
 					 int row,
 					 const QString& mm,
 					 const QString& title )
 {
-	auto optionName = [ & ](){
+	tableWidget::clearOpts cOpts( *this ) ;
 
-		if( type == tableWidget::type::DownloadOptions ){
-
-			return utility::stringConstants::downloadOptions() + ": " ;
-
-		}else if( type == tableWidget::type::EngineName ){
-
-			return utility::stringConstants::engineName() ;
-
-		}else if( type == tableWidget::type::subtitleOption ){
-
-			return utility::stringConstants::subtitle() + ": " ;
-
-		}else if( type == tableWidget::type::DownloadExtendedOptions ){
-
-			return utility::stringConstants::downloadExtendedOptions() + ": " ;
-
-		}else if( type == tableWidget::type::DownloadTimeInterval ){
-
-			return utility::stringConstants::downloadTimeInterval() + ": " ;
-
-		}else if( type == tableWidget::type::DownloadChapters ){
-
-			return utility::stringConstants::downloadChapters() + ": " ;
-		}else{
-			return utility::stringConstants::splitByChapters() + ": " ;
-		}
-	}() ;
+	auto optionName = this->typeToString( type ) ;
 
 	const auto txt = this->uiText( row ) ;
 
-	auto m = [ & ](){
-
-		if( title.isEmpty() ){
-
-			return mm ;
-		}else{
-			return title ;
-		}
-	}() ;
+	auto m = title.isEmpty() ? mm : title ;
 
 	if( txt.contains( optionName ) ){
 
 		auto mm = util::split( txt,'\n',true ) ;
 
-		for( auto& it : mm ){
+		if( type == tableWidget::type::EngineName ){
+
+			this->setDownloadingOptions( {},row ) ;
+			this->setEngineName( {},row ) ;
+			this->setSubTitle( {},row ) ;
+			this->setTimeInterval( {},row ) ;
+			this->setExtraDownloadOptions( {},row ) ;
+			this->setChapters( {},row ) ;
+			this->setSplitByChapters( false,row ) ;
+
+			mm = cOpts.exec( mm ) ;
+		}
+
+		for( auto& it : mm ){			
 
 			if( it.startsWith( optionName ) ){
 
@@ -95,6 +104,11 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 	if( optText.contains( optionName ) ){
 
 		auto mm = util::split( optText,'\n',true ) ;
+
+		if( type == tableWidget::type::EngineName ){
+
+			mm = cOpts.exec( mm ) ;
+		}
 
 		for( auto& it : mm ){
 
@@ -719,8 +733,56 @@ baseRemoveAllSelected::~baseRemoveAllSelected()
 void tableMiniWidgetRemoveAllSelected( QTableWidget& table,
 				       std::unique_ptr< baseRemoveAllSelected > function )
 {
-	utility::removeAllSelected( table,[ function = std::move( function ) ]( int row ){
+	class meaw
+	{
+	public:
+		meaw( std::unique_ptr< baseRemoveAllSelected > function ) : m_function( std::move( function ) )
+		{
+		}
+		void operator()( int row )
+		{
+			( *m_function )( row ) ;
+		}
+	private:
+		std::unique_ptr< baseRemoveAllSelected > m_function ;
+	} ;
 
-		( *function )( row ) ;
-	} ) ;
+	utility::removeAllSelected( table,meaw( std::move( function ) ) ) ;
+}
+
+tableWidget::clearOpts::clearOpts( tableWidget& m )
+{
+	m_opts.append( m.typeToString( tableWidget::type::DownloadOptions ) ) ;
+	m_opts.append( m.typeToString( tableWidget::type::subtitleOption ) ) ;
+	m_opts.append( m.typeToString( tableWidget::type::DownloadTimeInterval ) ) ;
+	m_opts.append( m.typeToString( tableWidget::type::DownloadExtendedOptions ) ) ;
+	m_opts.append( m.typeToString( tableWidget::type::SplitByChapters ) ) ;
+}
+
+QStringList tableWidget::clearOpts::exec( const QStringList& mm )
+{
+	QStringList ss ;
+
+	for( const auto& it : mm ){
+
+		if( !this->found( it ) ){
+
+			ss.append( it ) ;
+		}
+	}
+
+	return ss ;
+}
+
+bool tableWidget::clearOpts::found( const QString& s )
+{
+	for( const auto& xt : m_opts ){
+
+		if( s.startsWith( xt ) ){
+
+			return true ;
+		}
+	}
+
+	return false ;
 }
