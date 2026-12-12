@@ -376,7 +376,7 @@ private:
 	void downloadAddItems( ItemEntries ) ;
 	void downloadItem( const engines::engine&,int ) ;
 	void download( const engines::engine& ) ;
-	void downloadSingle( const engines::engine&,int ) ;
+	void downloadSingle( const engines::engine&,int,bool ) ;
 	void downloadRecursively( const engines::engine&,int ) ;
 	void downloadOrShowThumbnail( ItemEntries,const downloadOpts&,bool = false ) ;
 	void addItem( int,bool,const utility::MediaEntry& ) ;
@@ -396,17 +396,22 @@ private:
 	QJsonArray saveComments( const QJsonArray& arr ) ;
 	void setThumbnail( const std::vector< QByteArray >&,const engines::engine& engine,int ) ;
 	template< typename Event >
-	void downloadEvent( Event event,const engines::engine& engine,int index,bool downloadRecursively )
+	void downloadEvent( Event event,
+			    const engines::engine& engine,
+			    int index,
+			    bool downloadRecursively,
+			    bool forceDownload = false )
 	{
 		class events
 		{
 		public:
-			events( batchdownloader& p,const engines::engine& engine,int index,Event e,bool recursive ) :
+			events( batchdownloader& p,const engines::engine& engine,int index,Event e,bool recursive,bool fd ) :
 				m_parent( p ),
 				m_engine( engine ),
 				m_index( index ),
 				m_event( e.move() ),
-				m_recursive( recursive )
+				m_recursive( recursive ),
+				m_forceDownload( fd )
 			{
 				m_event.whenCreated() ;
 			}
@@ -445,19 +450,9 @@ private:
 
 						auto m = utility::shortFileNameTemplate( name ) ;
 
-						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;						
+						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
-						utility::postEvent( [ this ](){
-
-							if( m_recursive ){
-
-								m_parent.downloadRecursively( m_engine,m_index ) ;
-							}else{
-								m_parent.downloadSingle( m_engine,m_index ) ;
-							}
-						} ) ;
-
-						return ;
+						return this->retryDownload() ;
 					}
 				}
 
@@ -492,11 +487,24 @@ private:
 				return std::move( *this ) ;
 			}
 		private:
+			void retryDownload()
+			{
+				utility::postEvent( [ this ](){
+
+					if( m_recursive ){
+
+						m_parent.downloadRecursively( m_engine,m_index ) ;
+					}else{
+						m_parent.downloadSingle( m_engine,m_index,m_forceDownload ) ;
+					}
+				} ) ;
+			}
 			batchdownloader& m_parent ;
 			const engines::engine& m_engine ;
 			int m_index ;
 			Event m_event ;
 			bool m_recursive ;
+			bool m_forceDownload ;
 			QByteArray m_output ;
 		} ;
 
@@ -524,7 +532,7 @@ private:
 
 		m_ctx.logger().setMaxProcessLog( m_table.rowCount() + 1 ) ;
 
-		auto updateOpts = [ this,&engine,index ]( QStringList opts ){
+		auto updateOpts = [ this,&engine,index,forceDownload ]( QStringList opts ){
 
 			engine.updateLocalOptions( opts ) ;
 
@@ -535,6 +543,11 @@ private:
 				m_table.setRetryOutputTemplate( index,{} ) ;
 
 				utility::applyShortFileNameTemplate( opts,outputTemplate ) ;
+			}
+
+			if( forceDownload ){
+
+				utility::removeArchiveFile( opts ) ;
 			}
 
 			return opts ;
@@ -560,7 +573,7 @@ private:
 				  m_ctx,
 				  { dopt,{ index,m_table.rowCount() },ent },
 				  m_terminator.setUp(),
-				  events( *this,engine,index,event.move(),downloadRecursively ),
+				  events( *this,engine,index,event.move(),downloadRecursively,forceDownload ),
 				  logger.move() ) ;
 	}
 

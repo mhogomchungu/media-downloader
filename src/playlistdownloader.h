@@ -117,7 +117,7 @@ private:
 
 	void download() ;
 	void download( const engines::engine& ) ;
-	void downloadRecursively( const engines::engine&,int,bool ) ;
+	void downloadRecursively( const engines::engine&,int,bool,bool ) ;
 
 	void showBanner() ;
 	void clearScreen() ;
@@ -141,6 +141,8 @@ private:
 
 	QPixmap m_defaultVideoThumbnailIcon ;
 	QPixmap m_defaultErrorVideoThumbnailIcon ;
+
+	QString mediaInArchiveError() ;
 
 	bool parseJson( const engines::engine&,const utility::archiveData&,utility::MediaEntry ) ;
 

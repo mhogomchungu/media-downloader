@@ -1007,6 +1007,7 @@ namespace utility
 	void applyShortFileNameTemplate( QStringList&,const QString& ) ;
 	bool addData( const QByteArray& ) ;
 	bool containsLinkerWarning( const QByteArray& ) ;
+	void removeArchiveFile( QStringList& ) ;
 	QStringList dirEntries( const QString& ) ;
 	QString rename( const Context&,QTableWidgetItem&,const QString&,const QString&,const QString& ) ;
 	QString rename( const QString& oldName,const QString& newName ) ;

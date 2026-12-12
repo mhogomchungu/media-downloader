@@ -2574,6 +2574,23 @@ bool utility::containsLinkerWarning( const QByteArray& e )
 	return e.contains( "ERROR: ld.so: object" ) || e.contains( "RequestsDependencyWarning:" ) ;
 }
 
+void utility::removeArchiveFile( QStringList& opts )
+{
+	for( int i = 0 ; i < opts.size() ; i++ ){
+
+		if( opts[ i ] == "--download-archive" ){
+
+			if( i + 1 < opts.size() ){
+
+				opts.removeAt( i ) ;
+				opts.removeAt( i ) ;
+			}
+
+			break ;
+		}
+	}
+}
+
 void utility::copyToClipboardUrls( tableWidget& table )
 {
 	QStringList list ;

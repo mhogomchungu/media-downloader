@@ -566,7 +566,7 @@ void batchdownloader::showCustomContext()
 
 				if( visible && highlighted && ( !m || forceDownload ) ){
 
-					this->downloadSingle( engine,row ) ;
+					this->downloadSingle( engine,row,forceDownload ) ;
 				}
 			}			
 		} ) ;
@@ -3011,7 +3011,7 @@ void batchdownloader::disableWhileDownloading()
 	m_table.setEnabled( true ) ;
 }
 
-void batchdownloader::downloadSingle( const engines::engine& eng,int row )
+void batchdownloader::downloadSingle( const engines::engine& eng,int row,bool forceDownload )
 {
 	class meaw
 	{
@@ -3044,7 +3044,7 @@ void batchdownloader::downloadSingle( const engines::engine& eng,int row )
 
 	const auto& engine = utility::resolveEngine( m_table,eng,m_ctx.Engines(),row ) ;
 
-	this->downloadEvent( meaw( *this,engine,row ),engine,row,false ) ;
+	this->downloadEvent( meaw( *this,engine,row ),engine,row,false,forceDownload ) ;
 }
 
 void batchdownloader::downloadRecursively( const engines::engine& eng,int index )

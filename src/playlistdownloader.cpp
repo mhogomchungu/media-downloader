@@ -614,7 +614,13 @@ void playlistdownloader::customContextMenuRequested()
 
 		auto m = m_table.uiText( row ) ;
 
-		return m.startsWith( engines::engine::mediaAlreadInArchiveText() + "\n" ) ;
+		auto a = this->mediaInArchiveError() ;
+
+		auto b = engines::engine::mediaAlreadInArchiveText() ;
+
+		auto ss = m.contains( a ) || m.contains( b ) ;
+
+		return ss ;
 
 	},[ this,&engine ]( QAction * ac,bool forceDownload,int row ){
 
@@ -622,7 +628,16 @@ void playlistdownloader::customContextMenuRequested()
 
 		connect( ac,&QAction::triggered,[ &engine,this,forceDownload ](){
 
-			std::vector< int > v ;
+			struct opts
+			{
+				opts( int r,bool f ) : row( r ),forceDownload( f )
+				{
+				}
+				int row ;
+				bool forceDownload ;
+			} ;
+
+			std::vector< opts > v ;
 
 			for( int row = 1 ; row < m_table.rowCount() ; row++ ){
 
@@ -634,7 +649,7 @@ void playlistdownloader::customContextMenuRequested()
 
 				if( visible && highlighted && ( !m || forceDownload ) ){
 
-					v.emplace_back( row ) ;
+					v.emplace_back( row,forceDownload ) ;
 				}
 			}
 
@@ -644,7 +659,7 @@ void playlistdownloader::customContextMenuRequested()
 
 			for( size_t m = 0 ; m < s ; m++ ){
 
-				this->downloadRecursively( engine,v[ m ],false ) ;
+				this->downloadRecursively( engine,v[ m ].row,false,v[ m ].forceDownload ) ;
 			}
 		} ) ;
 	} ) ;
@@ -822,7 +837,7 @@ void playlistdownloader::download( const engines::engine& engine )
 
 			for( size_t m = 0 ; m < s ; m++ ){
 
-				m_parent.downloadRecursively( m_engine,v[ m ],true ) ;
+				m_parent.downloadRecursively( m_engine,v[ m ],true,false ) ;
 			}
 		}
 	private:
@@ -839,16 +854,20 @@ void playlistdownloader::download( const engines::engine& engine )
 	engine.updateVersionInfo( m_ctx,meaw( *this,engine ) ) ;
 }
 
-void playlistdownloader::downloadRecursively( const engines::engine& eng,int index,bool downloadRecursively )
+void playlistdownloader::downloadRecursively( const engines::engine& eng,
+					      int index,
+					      bool downloadRecursively,
+					      bool forceDownload )
 {	
 	class events
 	{
 	public:
-		events( playlistdownloader& p,const engines::engine& engine,int index,bool dr ) :
+		events( playlistdownloader& p,const engines::engine& engine,int index,bool dr,bool f ) :
 			m_parent( p ),
 			m_engine( engine ),
 			m_index( index ),
-			m_downloadRecursively( dr )
+			m_downloadRecursively( dr ),
+			m_forceDownload( f )
 		{
 		}
 		bool addData( const QByteArray& e )
@@ -888,14 +907,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 
 					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
-					utility::postEvent( [ this ](){
-
-						auto s = m_downloadRecursively ;
-
-						m_parent.downloadRecursively( m_engine,m_index,s ) ;
-					} ) ;
-
-					return ;
+					return this->retryDownload() ;
 				}
 			}
 
@@ -948,19 +960,29 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 			return std::move( *this ) ;
 		}
 	private:
+		void retryDownload()
+		{
+			utility::postEvent( [ this ](){
+
+				auto s = m_downloadRecursively ;
+
+				m_parent.downloadRecursively( m_engine,m_index,s,m_forceDownload ) ;
+			} ) ;
+		}
 		void startNext()
 		{
 			auto m = m_parent.m_table.nextAvailableEntryToDownload( m_index + 1 ) ;
 
 			if( m != -1 ){
 
-				m_parent.downloadRecursively( m_engine,m,m_downloadRecursively ) ;
+				m_parent.downloadRecursively( m_engine,m,m_downloadRecursively,m_forceDownload ) ;
 			}
 		}
 		playlistdownloader& m_parent ;
 		const engines::engine& m_engine ;
 		int m_index ;
 		bool m_downloadRecursively ;
+		bool m_forceDownload ;
 		QByteArray m_output ;
 	} ;
 
@@ -985,7 +1007,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 	m_table.setStateAsRunning( index,downloadRecursively ) ;
 	m_table.setConcurrentId( index,id ) ;
 
-	auto optsUpdater = [ this,&engine,index ]( QStringList opts ){
+	auto optsUpdater = [ this,&engine,index,forceDownload ]( QStringList opts ){
 
 		auto outputTemplate = m_table.entryAt( index ).retryOutputTemplate ;
 
@@ -996,11 +1018,9 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 			utility::applyShortFileNameTemplate( opts,outputTemplate ) ;
 		}
 
-		if( m_ctx.Settings().useInternalArchiveFile() ){
+		if( forceDownload ){
 
-			opts.append( "--download-archive" ) ;
-
-			opts.append( m_ctx.Engines().engineDirPaths().archiveFilePath( engine ) ) ;
+			utility::removeArchiveFile( opts ) ;
 		}
 
 		return opts ;
@@ -1020,7 +1040,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,int ind
 			  m_ctx,
 			  { dopt,{ index,m_table.rowCount() },ent },
 			  m_terminator.setUp(),
-			  events( *this,engine,index,downloadRecursively ),
+			  events( *this,engine,index,downloadRecursively,forceDownload ),
 			  logger.move() ) ;
 }
 
@@ -1295,6 +1315,11 @@ bool playlistdownloader::enabled()
 	return m_ui.lineEditPLUrl->isEnabled() ;
 }
 
+QString playlistdownloader::mediaInArchiveError()
+{
+	return QObject::tr( "Stopping Because Media Is Already In Archive File" ) ;
+}
+
 bool playlistdownloader::parseJson( const engines::engine&,
 				    const utility::archiveData& copts,
 				    utility::MediaEntry media )
@@ -1308,7 +1333,7 @@ bool playlistdownloader::parseJson( const engines::engine&,
 
 			auto s = reportFinished::finishedStatus::finishedWithSuccess() ;
 
-			auto mm = QObject::tr( "Stopping Because Media Is Already In Archive File" ) ;
+			auto mm = this->mediaInArchiveError() ;
 
 			this->showEntry( { m_defaultErrorVideoThumbnailIcon,s,media,mm },false ) ;
 
@@ -1593,7 +1618,7 @@ void playlistdownloader::showEntry( tableWidget::entry e,bool downloadable )
 
 			const auto& engine = utility::resolveEngine( m_table,eng,engines,row ) ;
 
-			this->downloadRecursively( engine,row,true ) ;
+			this->downloadRecursively( engine,row,true,false ) ;
 		}
 	}
 }
