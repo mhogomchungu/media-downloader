@@ -1286,20 +1286,19 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 
 	if( e > 0 ){
 
-		auto m = received / e ;
+		qint64 dataSpeed = received / e ;
 
-		m_dataSpeed = m_locale.formattedDataSize( m ) + "/s" ;
+		m_dataSpeed = m_locale.formattedDataSize( dataSpeed ) + "/s" ;
 
-		if( e < 60 ){
+		auto time = this->timeToString( e ) ;
 
-			m_dataSpeed += " in " + QString::number( e ) + "s" ;
+		if( totalSize <= 0 ){
 
-		}else if( e < 60 * 60 ){
+			m_dataSpeed += QString( ", time: %1" ).arg( time ) ;
+		}else{
+			auto eta  = this->timeToString( ( totalSize - received ) / dataSpeed ) ;
 
-			auto a = QString::number( e / 60 ) ;
-			auto b = QString::number( e % 60 ) ;
-
-			m_dataSpeed += " in " + a + "m:" + b + "s" ;
+			m_dataSpeed += QString( ", time: %1, eta: %2" ).arg( time,eta ) ;
 		}
 	}
 
@@ -1319,6 +1318,29 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 			percentage = "100" ;
 		}
 
-		return QString( "%1 / %2, %3% at %4" ).arg( current,size,percentage,m_dataSpeed ) ;
+		QString str = "%1 / %2 (%3%), speed=%4" ;
+
+		return str.arg( current,size,percentage,m_dataSpeed ) ;
+	}
+}
+
+QString networkAccess::downloadSpeed::timeToString( qint64 e )
+{
+	if( e < 60 ){
+
+		return QString::number( e ) + "s" ;
+
+	}else if( e < 3600 ){
+
+		auto minutes = QString::number( e / 60 ) ;
+		auto seconds = QString::number( e % 60 ) ;
+
+		return minutes + "m:" + seconds + "s" ;
+	}else{
+		auto hours   = QString::number( e / 3600 ) ;
+		auto minutes = QString::number( ( e % 3600 ) / 60 ) ;
+		auto seconds = QString::number( ( e % 3600 ) % 60 ) ;
+
+		return hours + "h:" + minutes + "m:" + seconds + "s" ;
 	}
 }

@@ -411,6 +411,7 @@ private:
 		void setInitialTimeStamp() ;
 		QString calculate( const utils::network::progress& ) ;
 	private:
+		QString timeToString( qint64 ) ;
 		qint64 currentSecsSinceEpoch() ;
 		qint64 elapsedTime() ;
 		QString m_dataSpeed = "--KiB/s" ;
