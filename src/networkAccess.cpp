@@ -1318,7 +1318,7 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 			percentage = "100" ;
 		}
 
-		QString str = "%1 / %2 (%3%), speed=%4" ;
+		QString str = "%1 / %2 (%3%), speed: %4" ;
 
 		return str.arg( current,size,percentage,m_dataSpeed ) ;
 	}
