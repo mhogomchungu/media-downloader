@@ -100,10 +100,6 @@ void versionInfo::check( versionInfo::printVinfo vinfo ) const
 			if( engine.autoUpdate() ){
 
 				m_network.download( vinfo.moveIter(),vinfo.moveRD() ) ;
-
-			}else if( !engine.backendExists() ){
-
-				m_network.download( vinfo.moveIter(),vinfo.moveRD() ) ;
 			}else{
 				auto m = QObject::tr( "Autoupdate Disabled For %1" ).arg( engine.name() ) ;
 
@@ -448,7 +444,7 @@ void versionInfo::printVersionP( versionInfo::pVInfo pvInfo,const utils::qproces
 		auto a = m_showLocalAndLatestVersions ;
 		auto b = m_showLocalVersionsAndUpdateIfAvailable ;
 
-		if( !url.isEmpty() && vInfo.networkAvailable() && ( a || b ) ){
+		if( !url.isEmpty() && vInfo.networkAvailable() && !vInfo.justFromTheNetwork() && ( a || b ) ){
 
 			m_network.get( url,pvInfo.move(),this,&versionInfo::printVersionN ) ;
 		}else{
@@ -576,7 +572,7 @@ void versionInfo::updateVersion( versionInfo::pVInfo& pvInfo,
 
 			auto mm = QObject::tr( "Newest Version Is: %1" ).arg( m_version ) ;
 
-			if( d.size() > 1 ){
+			if( d && d.size() > 1 ){
 
 				auto foundVersion = d.takeLast() ;
 				auto engineName = d.takeLast() ;
