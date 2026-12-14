@@ -51,7 +51,10 @@ namespace utils
 				}
 				~buffer()
 				{
-					m_pointer->~T() ;
+					if( m_pointer ){
+
+						m_pointer->~T() ;
+					}
 				}
 			private:
 				#if __cplusplus >= 201703L
@@ -60,7 +63,7 @@ namespace utils
 					typename std::aligned_storage< sizeof( T ),alignof( T ) >::type m_storage ;
 				#endif
 
-				T * m_pointer ;
+				T * m_pointer = nullptr ;
 			} ;
 		}
 
