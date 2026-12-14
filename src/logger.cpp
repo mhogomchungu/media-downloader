@@ -27,6 +27,9 @@
 
 #include "context.hpp"
 
+#include <QPointer>
+#include <algorithm>
+
 Logger::Logger( QPlainTextEdit& e,QWidget *,settings& s ) :
 	m_logWindow( nullptr,s,*this ),
 	m_textEdit( e ),
@@ -98,7 +101,7 @@ void Logger::showDownloadHistoryWindow()
 	class meaw
 	{
 	public:
-		meaw( Logger& p ) : m_parent( p )
+		meaw( Logger& p ) : m_parent( p ),m_guard( &p.m_qobj )
 		{
 		}
 		void bg()
@@ -107,13 +110,17 @@ void Logger::showDownloadHistoryWindow()
 		}
 		void fg()
 		{
-			m_parent.m_logWindow.setText( m_data ) ;
+			if( m_guard ){
 
-			m_parent.m_logWindow.Show( true ) ;
+				m_parent.m_logWindow.setText( m_data ) ;
+
+				m_parent.m_logWindow.Show( true ) ;
+			}
 		}
 	private:
 		QByteArray m_data ;
 		Logger& m_parent ;
+		QPointer< QObject > m_guard ;
 	} ;
 
 	if( m_ctx ){
@@ -135,9 +142,7 @@ bool Logger::clearDownloadHistory()
 
 		if( QFile::exists( e ) ){
 
-			QFile::remove( e ) ;
-
-			return true ;
+			return QFile::remove( e ) ;
 		}else{
 			return false ;
 		}
@@ -344,10 +349,12 @@ bool Logger::Data::removeFirstFinished()
 
 void Logger::Data::manageLogSize( std::vector< processOutput::outputEntry >& ee )
 {
-	if( ee.size() > m_maxLogEntries ){
+	if( ee.size() > m_maxLogEntries && ee.size() > 1 ){
+
+		auto removable = std::min( m_longEntriesToRemove,ee.size() - 1 ) ;
 
 		auto begin = ee.begin() + 1 ;
-		auto end   = begin + m_longEntriesToRemove ;
+		auto end   = begin + static_cast< std::ptrdiff_t >( removable ) ;
 
 		ee.erase( begin,end ) ;
 	}
