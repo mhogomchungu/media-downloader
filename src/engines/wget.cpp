@@ -292,8 +292,15 @@ void wget::checkExePath( const QString& exe )
 	if( !exe.isEmpty() ){
 
 		auto m = QProcess::ProcessChannelMode::MergedChannels ;
+		auto alive = m_alive ;
 
-		utils::qprocess::run( exe,{ "--version" },m,this,&wget::setWgetVersion ) ;
+		utils::qprocess::run( exe,{ "--version" },m,[ this,alive ]( const utils::qprocess::outPut& r ){
+
+			if( *alive ){
+
+				this->setWgetVersion( r ) ;
+			}
+		} ) ;
 	}
 }
 
@@ -421,6 +428,7 @@ bool wget::wget2() const
 
 wget::~wget()
 {
+	*m_alive = false ;
 }
 
 wget::wgetFilter::wgetFilter( const engines::engine& engine,int id,bool l,bool m ) :
