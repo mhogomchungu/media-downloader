@@ -477,13 +477,16 @@ QColor themes::getColor( const QString& e,const QJsonObject& obj ) const
 
 void themes::updateThemes()
 {
-	auto s = QDir( m_themePath ).entryList( QDir::Filter::Files ) ;
+	auto s = QDir( m_themePath ).entryList( { "*.json" },QDir::Filter::Files ) ;
 
 	s.removeOne( m_defaultDarkTheme + ".json" ) ;
 
 	for( auto& it : s ){
 
-		it.replace( ".json","" ) ;
+		if( it.endsWith( ".json" ) ){
+
+			it.chop( 5 ) ;
+		}
 
 		m_strings.emplace_back( it,it ) ;
 	}
