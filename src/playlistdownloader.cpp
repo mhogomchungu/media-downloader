@@ -1915,9 +1915,9 @@ void playlistdownloader::stdOut::parseYtDlpData( Logger::Data& data )
 
 				break ;
 			}else{
-				utility::MediaEntry media( {},m_engine,line.mid( position,m ) ) ;
+				utility::MediaEntry media( {},m_engine,line.mid( position,m - position ) ) ;
 
-				position = position + m + jsonMarker.size() ;
+				position = m + jsonMarker.size() ;
 
 				if( media.valid() ){
 

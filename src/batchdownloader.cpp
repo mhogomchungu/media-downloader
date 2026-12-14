@@ -1776,6 +1776,11 @@ QString batchdownloader::setSubtitleString( const QJsonObject& obj,const QString
 {
 	auto type = obj.value( "type" ).toString() ;
 
+	if( type.isEmpty() ){
+
+		type = obj.value( "extension" ).toString() ;
+	}
+
 	if( type == "automatic_captions" ){
 
 		return "ac: " + m ;

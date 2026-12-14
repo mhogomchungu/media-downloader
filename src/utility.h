@@ -2572,7 +2572,7 @@ namespace utility
 				engine.runCommandOnDownloadedFile( fileNames ) ;
 			}
 
-			if( f.done() ){
+			if( f.done() && table.noneAreRunning() ){
 
 				auto a = s.commandWhenAllFinished() ;
 
@@ -2580,9 +2580,12 @@ namespace utility
 
 					auto args = util::splitPreserveQuotes( a ) ;
 
-					auto exe = args.takeAt( 0 ) ;
+					if( !args.isEmpty() ){
 
-					QProcess::startDetached( exe,args ) ;
+						auto exe = args.takeAt( 0 ) ;
+
+						QProcess::startDetached( exe,args ) ;
+					}
 				}
 			}
 		}
