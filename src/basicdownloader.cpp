@@ -330,7 +330,15 @@ void basicdownloader::list()
 
 	auto url = m_ui.lineEditURL->text() ;
 
-	const auto& backend = this->defaultEngine() ;
+	auto urlParts = util::splitPreserveQuotes( url ) ;
+
+	if( urlParts.isEmpty() ){
+
+		m_tableList.setVisible( false ) ;
+		return ;
+	}
+
+	const auto& backend = this->defaultEngine( urlParts.last() ) ;
 
 	const auto& engine = backend.engine ;
 
@@ -340,7 +348,7 @@ void basicdownloader::list()
 
 	engine.updateCmdOptions( args ) ;
 
-	args.append( url.split( ' ' ) ) ;
+	args.append( urlParts ) ;
 
 	auto mm = m_ui.lineEditOptions->text() ;
 
@@ -420,6 +428,11 @@ void basicdownloader::download( const QString& url )
 
 			m.removeAt( 0 ) ;
 		}
+	}
+
+	if( m.isEmpty() ){
+
+		return ;
 	}
 
 	const auto& engine = this->defaultEngine( url ) ;

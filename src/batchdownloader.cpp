@@ -562,9 +562,10 @@ void batchdownloader::showCustomContext()
 				auto visible     = m_table.rowIsVisible( row ) ;
 				auto highlighted = m_table.rowIsSelected( row ) ;
 
+				auto isRunning = reportFinished::finishedStatus::running( e ) ;
 				auto m = reportFinished::finishedStatus::finishedWithSuccess( e ) ;
 
-				if( visible && highlighted && ( !m || forceDownload ) ){
+				if( visible && highlighted && !isRunning && ( !m || forceDownload ) ){
 
 					this->downloadSingle( engine,row,forceDownload ) ;
 				}
@@ -775,24 +776,37 @@ void batchdownloader::downloadOrShowThumbnail( ItemEntries entries,
 
 		if( fromInitEvent ){
 
-			if( entries.hasNext() ){
+			while( entries.hasNext() ){
 
-				const auto& m = entries.next() ;
+				auto m = entries.next() ;
 
 				auto row = m_table.rowWithUrl( m.url ) ;
 
 				if( row == -1 ){
 
-					this->addItemUiSlot( entries.move() ) ;
+					this->addItemToUi( entries.engine(),std::move( m ) ) ;
 
-				}else if( opts.autoDownload() ){
-
-					this->downloadItem( entries.engine(),row ) ;
-
-				}else if( opts.showMetaData() ){
-
-					this->updateMetaData( m.url,row ) ;
+					row = m_table.rowWithUrl( m.url ) ;
 				}
+
+				if( row != -1 ){
+
+					if( opts.autoDownload() ){
+
+						this->downloadItem( entries.engine(),row ) ;
+
+					}else if( opts.showMetaData() ){
+
+						this->updateMetaData( m.url,row ) ;
+					}
+				}
+			}
+
+			if( entries.hasMore() ){
+
+				entries.setMore() ;
+
+				this->addItemUiSlot( entries.move() ) ;
 			}
 
 		}else if( this->initNotDone() ){
@@ -920,7 +934,7 @@ void batchdownloader::setThumbnail( const std::vector< QByteArray >& fileNames,
 		}
 		void fg( const QPixmap& pixmap )
 		{
-			if( !pixmap.isNull() ){
+			if( !pixmap.isNull() && m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
 
 				auto label = new QLabel() ;
 
@@ -977,7 +991,7 @@ void batchdownloader::getMetaData( const engines::engine& eng,const Items::entry
 
 		using ff = reportFinished::finishedStatus ;
 
-		if( ff::running( m_table.runningState( row ) ) ){
+		if( row >= 0 && row < m_table.rowCount() && ff::running( m_table.runningState( row ) ) ){
 
 			QString m = "..." ;
 
@@ -1973,19 +1987,22 @@ void batchdownloader::tableItemDoubleClicked( QTableWidgetItem& item )
 
 		auto crow = m_table.currentRow() ;
 
-		if( m_listType == batchdownloader::listType::SUBTITLES ){
+		if( crow != -1 ){
 
-			auto u = tableWidget::type::subtitleOption ;
+			if( m_listType == batchdownloader::listType::SUBTITLES ){
 
-			auto obj = m_tableWidgetBDList.stuffAt( row ) ;
+				auto u = tableWidget::type::subtitleOption ;
 
-			m = this->setSubtitleString( obj,m ) ;
+				auto obj = m_tableWidgetBDList.stuffAt( row ) ;
 
-			m_table.setDownloadingOptions( u,crow,m ) ;
-		}else{
-			auto u = tableWidget::type::DownloadOptions ;
+				m = this->setSubtitleString( obj,m ) ;
 
-			m_table.setDownloadingOptions( u,crow,m ) ;
+				m_table.setDownloadingOptions( u,crow,m ) ;
+			}else{
+				auto u = tableWidget::type::DownloadOptions ;
+
+				m_table.setDownloadingOptions( u,crow,m ) ;
+			}
 		}
 	}
 
@@ -2019,25 +2036,31 @@ void batchdownloader::batchDownloaderSet()
 	}else{
 		auto crow = m_table.currentRow() ;
 
-		if( m_listType == batchdownloader::listType::SUBTITLES ){
+		if( crow != -1 ){
 
-			auto row = m_tableWidgetBDList.currentRow() ;
+			if( m_listType == batchdownloader::listType::SUBTITLES ){
 
-			auto m = m_tableWidgetBDList.item( row,0 ).text() ;
+				auto row = m_tableWidgetBDList.currentRow() ;
 
-			auto obj = m_tableWidgetBDList.stuffAt( row ) ;
+				if( row != -1 ){
 
-			m = this->setSubtitleString( obj,m ) ;
+					auto m = m_tableWidgetBDList.item( row,0 ).text() ;
 
-			auto u = tableWidget::type::subtitleOption ;
+					auto obj = m_tableWidgetBDList.stuffAt( row ) ;
 
-			m_table.setDownloadingOptions( u,crow,m ) ;
-		}else{
-			auto m = m_lineEdit.text() ;
+					m = this->setSubtitleString( obj,m ) ;
 
-			auto u = tableWidget::type::DownloadOptions ;
+					auto u = tableWidget::type::subtitleOption ;
 
-			m_table.setDownloadingOptions( u,crow,m ) ;
+					m_table.setDownloadingOptions( u,crow,m ) ;
+				}
+			}else{
+				auto m = m_lineEdit.text() ;
+
+				auto u = tableWidget::type::DownloadOptions ;
+
+				m_table.setDownloadingOptions( u,crow,m ) ;
+			}
 		}
 
 		m_ui.BDFrame->hide() ;
@@ -3188,15 +3211,20 @@ batchdownloader::subtitlesTimer::subtitlesTimer( tableMiniWidget< QJsonObject,5 
 {
 	connect( &m_timer,&QTimer::timeout,[ this ](){
 
+		if( m_table.rowCount() == 0 ){
+
+			return ;
+		}
+
 		auto m = util::split( m_banner.text(),'\n' ) ;
 
 		if( m.size() == 2 ){
 
 			auto s = m[ 1 ] + "\n" + m[ 0 ] ;
 
-			m_table.item( 0,3 ).setText( s + "\n" ) ;
+			m_table.item( 0,4 ).setText( s + "\n" ) ;
 		}else{
-			m_table.item( 0,3 ).setText( "\n" + m_banner.text() ) ;
+			m_table.item( 0,4 ).setText( "\n" + m_banner.text() ) ;
 		}
 	} ) ;
 }

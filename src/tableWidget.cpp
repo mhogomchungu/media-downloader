@@ -498,7 +498,10 @@ void tableWidget::removeAllSelected()
 {
 	utility::removeAllSelected( m_table,[ this ]( int row ){
 
-		this->removeRow( row ) ;
+		if( !m_items[ static_cast< size_t >( row ) ].banner ){
+
+			this->removeRow( row ) ;
+		}
 	} ) ;
 }
 
@@ -613,7 +616,16 @@ bool tableWidget::containsHiddenRows()
 
 bool tableWidget::allFinishedWithSuccess()
 {
+	bool hasItems = false ;
+
 	for( int i = 0 ; i < m_table.rowCount() ; i++ ){
+
+		if( m_items[ static_cast< size_t >( i ) ].banner ){
+
+			continue ;
+		}
+
+		hasItems = true ;
 
 		if( !reportFinished::finishedStatus::finishedWithSuccess( this->runningState( i ) ) ){
 
@@ -621,7 +633,7 @@ bool tableWidget::allFinishedWithSuccess()
 		}
 	}
 
-	return true ;
+	return hasItems ;
 }
 
 int tableWidget::finishWithSuccess()
@@ -678,19 +690,16 @@ QString tableWidget::completeProgress( int firstRow )
 
 	auto z = completed + errored + cancelled ;
 
+	auto pct = rowCount > 0 ? z * 100 / rowCount : 0 ;
+
 	auto m = QString::number( z ) + "/" + QString::number( rowCount ) ;
 
-	auto a = m + "(" + QString::number( z * 100 / rowCount ) + "%)" ;
+	auto a = m + "(" + QString::number( pct ) + "%)" ;
 	auto b = QString::number( running ) ;
 	auto c = QString::number( notStarted ) ;
 	auto d = QString::number( completed ) ;
 	auto e = QString::number( errored ) ;
 	auto f = QString::number( cancelled ) ;
-
-	if( a.startsWith( "100" ) ){
-
-		a = "100" ;
-	}
 
 	return QObject::tr( "Completed: %1, Running: %2, Not Started: %3, Succeeded: %4, Failed: %5, Cancelled: %6" ).arg( a,b,c,d,e,f ) ;
 }
