@@ -74,6 +74,7 @@ private:
 	utility::downLoadOptions m_extraOptions ;
 	utility::Terminator m_terminator ;
 	QString m_retryOutputTemplate ;
+	bool m_retriedShortName = false ;
 
 	void run( const basicdownloader::engine& engine,
 		  const QStringList& args,

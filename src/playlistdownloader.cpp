@@ -891,6 +891,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 			return !st.success() &&
 			       !st.cancelled() &&
 			       m_engine.likeYtDlp() &&
+			       !m_parent.m_table.entryAt( m_index ).retriedShortName &&
 			       utility::filenameTooLongError( m_output ) ;
 		}
 		void done( engines::ProcessExitState st,const std::vector< QByteArray >& fileNames )
@@ -905,11 +906,14 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 
 					auto m = utility::shortFileNameTemplate( name ) ;
 
+					m_parent.m_table.setRetriedShortName( m_index,true ) ;
 					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
 					return this->retryDownload() ;
 				}
 			}
+
+			m_parent.m_table.setRetriedShortName( m_index,false ) ;
 
 			m_parent.m_ctx.mainWindow().setTitle( m_parent.m_table.completeProgress( 1 ) ) ;
 
@@ -962,11 +966,18 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 	private:
 		void retryDownload()
 		{
-			utility::postEvent( [ this ](){
+			auto& parent = m_parent ;
+			const auto& engine = m_engine ;
+			auto index = m_index ;
+			auto recursive = m_downloadRecursively ;
+			auto forceDownload = m_forceDownload ;
 
-				auto s = m_downloadRecursively ;
+			utility::postEvent( [ &parent,&engine,index,recursive,forceDownload ](){
 
-				m_parent.downloadRecursively( m_engine,m_index,s,m_forceDownload ) ;
+				if( index >= 0 && index < parent.m_table.rowCount() ){
+
+					parent.downloadRecursively( engine,index,recursive,forceDownload ) ;
+				}
 			} ) ;
 		}
 		void startNext()

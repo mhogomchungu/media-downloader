@@ -250,6 +250,7 @@ public:
 		bool banner = false ;
 		bool showFirst = false ;
 		bool runningRecursively = false ;
+		bool retriedShortName = false ;
 		int id = -1 ;
 	} ;
 	template< typename Function >
@@ -287,6 +288,10 @@ public:
 	void setRetryOutputTemplate( size_t s,const QString& m )
 	{
 		m_items[ s ].retryOutputTemplate = m ;
+	}
+	void setRetriedShortName( size_t s,bool m )
+	{
+		m_items[ s ].retriedShortName = m ;
 	}
 	void setConcurrentId( size_t s,int id )
 	{

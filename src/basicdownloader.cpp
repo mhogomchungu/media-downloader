@@ -511,6 +511,7 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 			       !m.success() &&
 			       !m.cancelled() &&
 			       m_engine.likeYtDlp() &&
+			       !m_parent.m_retriedShortName &&
 			       utility::filenameTooLongError( m_output ) ;
 		}
 		void done( engines::ProcessExitState m,const std::vector< QByteArray >& fileNames )
@@ -532,6 +533,8 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 					return ;
 				}
 			}
+
+			m_parent.m_retriedShortName = false ;
 
 			if( m_getList ){
 
@@ -651,7 +654,10 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 
 	auto runArgs = args ;
 
+	m_retriedShortName = false ;
+
 	if( !getList && !m_retryOutputTemplate.isEmpty() ){
+		m_retriedShortName = true ;
 		utility::applyShortFileNameTemplate( runArgs,m_retryOutputTemplate ) ;
 		m_retryOutputTemplate.clear() ;
 	}
