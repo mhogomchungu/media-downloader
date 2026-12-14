@@ -736,6 +736,10 @@ void basicdownloader::disableAll()
 
 void basicdownloader::exiting()
 {
+	if( m_ui.pbCancel->isEnabled() ){
+
+		m_ui.pbCancel->click() ;
+	}
 }
 
 void basicdownloader::textAlignmentChanged( Qt::LayoutDirection m )

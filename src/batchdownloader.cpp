@@ -338,6 +338,14 @@ void batchdownloader::keyPressed( utility::mainWindowKeyCombo m )
 
 			m_ui.pbBDDownload->click() ;
 		}
+	}else if( m == utility::mainWindowKeyCombo::CTRL_D ){
+
+		if( m_table.noneAreRunning() ){
+
+			utility::keyPressed( m_table,m ) ;
+
+			m_ui.pbBDDownload->setEnabled( m_table.rowCount() > 0 ) ;
+		}
 	}else{
 		utility::keyPressed( m_table,m ) ;
 	}
@@ -686,6 +694,12 @@ void batchdownloader::tabExited()
 
 void batchdownloader::exiting()
 {
+	m_terminator.terminateAll( m_table.get() ) ;
+
+	if( m_ui.pbCancelBatchDownloder->isVisible() && m_ui.pbCancelBatchDownloder->isEnabled() ){
+
+		m_ui.pbCancelBatchDownloder->click() ;
+	}
 }
 
 void batchdownloader::saveData()

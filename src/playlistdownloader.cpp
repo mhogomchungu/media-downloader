@@ -347,8 +347,16 @@ void playlistdownloader::keyPressed( utility::mainWindowKeyCombo m )
 
 			m_ui.pbPLDownload->click() ;
 		}
+	}else if( m == utility::mainWindowKeyCombo::CTRL_D ){
+
+		if( m_table.noneAreRunning() && !m_networkRunning && !m_gettingPlaylist ){
+
+			utility::keyPressed( m_table,m ) ;
+
+			m_ui.pbPLDownload->setEnabled( m_table.rowCount() > 1 ) ;
+		}
 	}else{
-		utility::keyPressed( m_table,m ) ;
+		utility::keyPressed( m_table,m,1 ) ;
 	}
 }
 
@@ -409,6 +417,14 @@ void playlistdownloader::tabExited()
 
 void playlistdownloader::exiting()
 {
+	m_networkRunning = 0 ;
+
+	m_terminator.terminateAll( m_table.get() ) ;
+
+	if( m_gettingPlaylist && m_ui.pbPLCancel->isEnabled() ){
+
+		m_ui.pbPLCancel->click() ;
+	}
 }
 
 void playlistdownloader::saveData()

@@ -57,11 +57,9 @@ MainWindow::MainWindow( QApplication& app,
 
 	this->window()->setWindowIcon( m_trayIcon.icon() ) ;
 
-	auto modifier = static_cast< Qt::Key >( Qt::CTRL ) ;
-
 	auto debugAction = new QAction( this ) ;
 
-	debugAction->setShortcut( { modifier + Qt::Key_D } ) ;
+	debugAction->setShortcut( QKeySequence( Qt::CTRL | Qt::SHIFT | Qt::Key_D ) ) ;
 
 	connect( debugAction,&QAction::triggered,[](){
 
@@ -118,10 +116,23 @@ MainWindow::MainWindow( QApplication& app,
 
 			m_trayIcon.show() ;
 		}else{
-			util::Timer( 1000,this->showTrayCounter() ) ;
-		}
+			auto timer = new QTimer( this ) ;
+			auto counter = 0 ;
+			auto cb = this->showTrayCounter() ;
 
-		m_trayIcon.show() ;
+			connect( timer,&QTimer::timeout,this,[ timer,counter,cb ]() mutable {
+
+				counter++ ;
+
+				if( cb( counter ) ){
+
+					timer->stop() ;
+					timer->deleteLater() ;
+				}
+			} ) ;
+
+			timer->start( 1000 ) ;
+		}
 	}
 
 	paths.confirmPaths( m_logger ) ;
