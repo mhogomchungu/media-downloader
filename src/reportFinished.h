@@ -139,8 +139,8 @@ public:
 		{
 		}
 	private:
-		int m_index ;
-		state m_state ;
+		int m_index = 0 ;
+		state m_state = state::done ;
 		engines::ProcessExitState m_exitState ;
 	} ;
 	reportFinished()
