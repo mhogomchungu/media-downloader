@@ -511,7 +511,7 @@ std::vector<engines::engine::baseEngine::mediaInfo> svtplay_dl::mediaProperties(
 				s.emplace_back( format,codec,resolution,"NA","0",notes,"","" ) ;
 			}
 
-		}else if( n == 3 ){
+		}else if( n == 4 ){
 
 			a.takeAt( 0 ) ;
 
@@ -621,7 +621,7 @@ public:
 			} ) ;
 		}
 
-		if( m.startsWith( "DEBUG " ) ){
+		if( m.startsWith( "DEBUG" ) ){
 
 			if( notMainLogger && m.contains( " 200 " ) ){
 
@@ -635,7 +635,7 @@ public:
 				}
 			}
 
-			if( d.lastText().contains( "ETA" ) ){
+			if( d.isNotEmpty() && d.lastText().contains( "ETA" ) ){
 
 				return { d.lastText(),m_engine,m_callables } ;
 			}else{
@@ -650,6 +650,12 @@ public:
 
 				return { m_tmp,m_engine,m_callables } ;
 			}
+
+		}else if( m.startsWith( "Getting:" ) ){
+
+			m_tmp = m ;
+
+			return { m_tmp,m_engine,m_callables } ;
 
 		}else if( m.startsWith( "INFO" ) ){
 
@@ -674,7 +680,7 @@ public:
 
 		auto e = m.indexOf( "ETA" ) ;
 
-		auto a = m.mid( e ) ;
+		auto a = e != -1 ? m.mid( e ) : QByteArray() ;
 
 		auto aa = a.indexOf( "DEBUG" ) ;
 
@@ -685,41 +691,46 @@ public:
 
 		auto b = m.indexOf( ']' ) ;
 
-		auto c = m.mid( 0,b ) ;
+		auto c = b != -1 ? m.mid( 0,b ) : QByteArray() ;
 
 		auto cc = c.indexOf( '[' ) ;
 
-		auto dd = util::split( c.mid( cc + 1 ),'/' ) ;
+		auto dd = cc != -1 ? util::split( c.mid( cc + 1 ),'/' ) : QList< QByteArray >() ;
 
 		if( dd.size() == 2 ){
 
 			auto x = dd[ 0 ].toDouble() ;
 			auto y = dd[ 1 ].toDouble() ;
 
-			auto z = x / y ;
+			if( y > 0.0 ){
 
-			auto zz = QString::number( z * 100,'f',2 ) ;
+				auto z = x / y ;
 
-			auto ss = "[" + dd[ 0 ] + "/" + dd[ 1 ] + "] (" + zz + "%), " + a ;
+				auto zz = QString::number( z * 100,'f',2 ) ;
 
-			m_tmp = ss.toUtf8() ;
+				auto ss = "[" + dd[ 0 ] + "/" + dd[ 1 ] + "] (" + zz + "%), " + a ;
 
-			if( !d.mainLogger() ){
+				m_tmp = ss.toUtf8() ;
 
-				auto ss = d.svtData().size() ;
+				if( !d.mainLogger() && z > 0.0 ){
 
-				auto ll = l.formattedDataSize( ss ).toUtf8() ;
+					auto ss = d.svtData().size() ;
 
-				auto mm = static_cast< qint64 >( ss / z ) ;
+					auto ll = l.formattedDataSize( ss ).toUtf8() ;
 
-				auto lll = l.formattedDataSize( mm ).toUtf8() ;
+					auto mm = static_cast< qint64 >( ss / z ) ;
 
-				m_tmp = ll + "/~" + lll + ", " + m_tmp ;
-			}
+					auto lll = l.formattedDataSize( mm ).toUtf8() ;
 
-			if( x == y ){
+					m_tmp = ll + "/~" + lll + ", " + m_tmp ;
+				}
 
-				d.svtData().reset() ;
+				if( x == y ){
+
+					d.svtData().reset() ;
+				}
+			}else{
+				m_tmp = "[00/00] (NA), " + a ;
 			}
 		}else{
 			m_tmp = "[00/00] (NA), " + a ;
