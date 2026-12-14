@@ -65,7 +65,20 @@ public:
 private:
 	std::wstring setPath( const QString& path )
 	{
-		auto e = QDir::cleanPath( path.startsWith( "\\\\?\\" ) ? path : "\\\\?\\" + path ) ;
+		QString prefixed ;
+
+		if( path.startsWith( "\\\\?\\" ) ){
+
+			prefixed = path ;
+
+		}else if( path.startsWith( "//" ) || path.startsWith( "\\\\" ) ){
+
+			prefixed = "\\\\?\\UNC\\" + path.mid( 2 ) ;
+		}else{
+			prefixed = "\\\\?\\" + path ;
+		}
+
+		auto e = QDir::cleanPath( prefixed ) ;
 		auto m = QDir::toNativeSeparators( e ) ;
 		return m.toStdWString() ;
 	}
@@ -74,7 +87,7 @@ private:
 	public:
 		handle( std::wstring s )
 		{
-			if( *s.rbegin() == L'\\' ){
+			if( !s.empty() && *s.rbegin() == L'\\' ){
 
 				s += L"*" ;
 			}else{
@@ -101,7 +114,10 @@ private:
 		}
 		~handle()
 		{
-			FindClose( m_handle ) ;
+			if( m_handle != INVALID_HANDLE_VALUE ){
+
+				FindClose( m_handle ) ;
+			}
 		}
 	private:
 		WIN32_FIND_DATAW m_data ;
