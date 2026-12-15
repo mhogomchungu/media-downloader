@@ -1148,15 +1148,15 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Failed To Parse Data From: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося обробити дані з: %1</translation>
     </message>
     <message>
         <source>Windows Version: %1&lt;br&gt;&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Версія Windows: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <source>Solving JavaScript challenges And This May Take A While</source>
-        <translation type="unfinished"></translation>
+        <translation>Розв’язання завдань JavaScript. Це може тривати деякий час</translation>
     </message>
 </context>
 <context>
