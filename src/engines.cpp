@@ -797,11 +797,11 @@ void engines::removeEngine( const QString& ee,int id )
 			}
 		}
 
-		this->removeEngineFromList( engine->name(),id ) ;
+		const QString name = engine->name() ;
+
+		this->removeEngineFromList( name,id ) ;
 
 		if( m_backends.size() > 0 ){
-
-			const auto& name = engine->name() ;
 
 			auto _reset_default = [ & ]( const QString& name,settings::tabName n ){
 
@@ -1928,10 +1928,14 @@ void engines::engine::baseEngine::openLocalFile( const engines::engine::baseEngi
 		}
 	}() ;
 
-	auto s = QDir::fromNativeSeparators( e ) ;
-	auto ss = QDir::fromNativeSeparators( l.downloadFolder ) ;
+	if( e.isEmpty() ){
 
-	if( s.startsWith( ss ) ){
+		return ;
+	}
+
+	auto s = QDir::fromNativeSeparators( e ) ;
+
+	if( QFileInfo( s ).isAbsolute() ){
 
 		m_settings.openUrl( s ) ;
 	}else{
@@ -2648,17 +2652,21 @@ QString engines::engine::baseEngine::timer::stringElapsedTime( qint64 millisecon
 
 QString engines::engine::baseEngine::timer::duration( qint64 milliseconds )
 {
-	auto seconds = milliseconds / 1000;
-	milliseconds = milliseconds % 1000;
+	if( milliseconds < 0 ){
+
+		milliseconds = 0 ;
+	}
+
+	auto seconds = milliseconds / 1000 ;
 	auto minutes = seconds / 60 ;
 	seconds      = seconds % 60 ;
 	auto hours   = minutes / 60 ;
 	minutes      = minutes % 60 ;
 
-	QTime time ;
-	time.setHMS( int( hours ),int( minutes ),int( seconds ),int( milliseconds ) ) ;
-
-	return time.toString( "hh:mm:ss" ) ;
+	return QString( "%1:%2:%3" )
+		.arg( hours,2,10,QChar( '0' ) )
+		.arg( minutes,2,10,QChar( '0' ) )
+		.arg( seconds,2,10,QChar( '0' ) ) ;
 }
 
 int engines::engine::baseEngine::timer::toSeconds( const QString& e )
@@ -2668,12 +2676,28 @@ int engines::engine::baseEngine::timer::toSeconds( const QString& e )
 		return e.toInt() ;
 	} ;
 
+	if( e.endsWith( "s" ) ){
+
+		auto s = e ;
+		s.chop( 1 ) ;
+
+		return _toNumber( s ) ;
+	}
+
 	if( e.endsWith( "m" ) ){
 
 		auto s = e ;
-		s.replace( "m","" ) ;
+		s.chop( 1 ) ;
 
 		return 60 * _toNumber( s ) ;
+	}
+
+	if( e.endsWith( "h" ) ){
+
+		auto s = e ;
+		s.chop( 1 ) ;
+
+		return 3600 * _toNumber( s ) ;
 	}
 
 	auto m = util::split( e,':',true ) ;
@@ -2684,7 +2708,7 @@ int engines::engine::baseEngine::timer::toSeconds( const QString& e )
 
 	}else if( m.size() == 2 ){
 
-		return 3600 * _toNumber( m[ 0 ] ) + 360 * _toNumber( m[ 1 ] ) ;
+		return 3600 * _toNumber( m[ 0 ] ) + 60 * _toNumber( m[ 1 ] ) ;
 
 	}else if( m.size() == 1 ){
 
@@ -2904,114 +2928,35 @@ void engines::EnginesList::sort()
 {
 	using eng = engines::EnginesList::engine ;
 
-	std::sort( m_backends.begin(),m_backends.end(),[]( const eng& ll,const eng& rr ){
+	auto rank = []( const engines::engine& e ){
+
+		if( e.supportingEngine() ){
+
+			return 6 ;
+		}
+
+		const auto& n = e.name() ;
+
+		if( n == "yt-dlp" ){ return 0 ; }
+		if( n == "yt-dlp-nightly" ){ return 1 ; }
+		if( n == "yt-dlp-ffmpeg" ){ return 2 ; }
+		if( n == "yt-dlp-aria2c" ){ return 3 ; }
+		if( n == "yt-dlp-test" ){ return 4 ; }
+
+		return 5 ;
+	} ;
+
+	std::sort( m_backends.begin(),m_backends.end(),[ &rank ]( const eng& ll,const eng& rr ){
 
 		const auto& l = ll.get() ;
 		const auto& r = rr.get() ;
 
-		if( l.supportingEngine() && r.supportingEngine() ){
+		auto rl = rank( l ) ;
+		auto rr_rank = rank( r ) ;
 
-			return l.name() < r.name() ;
-		}
+		if( rl != rr_rank ){
 
-		if( !l.supportingEngine() && r.supportingEngine() ){
-
-			return true ;
-		}
-
-		if( l.supportingEngine() && !r.supportingEngine() ){
-
-			return false ;
-		}
-
-		if( l.name() == "yt-dlp" ){
-
-			return true ;
-		}
-
-		if( r.name() == "yt-dlp" ){
-
-			return false ;
-		}
-
-		if( l.name() == "yt-dlp-nightly" ){
-
-			if( r.name() == "yt-dlp" ){
-
-				return false ;
-			}else{
-				return true ;
-			}
-		}
-
-		if( r.name() == "yt-dlp-nightly" ){
-
-			if( l.name() == "yt-dlp" ){
-
-				return true ;
-			}else{
-				return false ;
-			}
-		}
-
-		if( l.name() == "yt-dlp-ffmpeg" ){
-
-			if( utils::misc::equalsAny( r.name(),"yt-dlp","yt-dlp-nightly" ) ){
-
-				return false ;
-			}else{
-				return true ;
-			}
-		}
-
-		if( r.name() == "yt-dlp-ffmpeg" ){
-
-			if( utils::misc::equalsAny( l.name(),"yt-dlp","yt-dlp-nightly" ) ){
-
-				return true ;
-			}else{
-				return false ;
-			}
-		}
-
-		if( l.name() == "yt-dlp-aria2c" ){
-
-			if( utils::misc::equalsAny( r.name(),"yt-dlp","yt-dlp-nightly","yt-dlp-ffmpeg" ) ){
-
-				return false ;
-			}else{
-				return true ;
-			}
-		}
-
-		if( r.name() == "yt-dlp-aria2c" ){
-
-			if( utils::misc::equalsAny( l.name(),"yt-dlp","yt-dlp-nightly","yt-dlp-ffmpeg" ) ){
-
-				return true ;
-			}else{
-				return false ;
-			}
-		}
-
-		if( l.name() == "yt-dlp-test" ){
-
-			if( utils::misc::equalsAny( r.name(),"yt-dlp","yt-dlp-nightly","yt-dlp-ffmpeg","yt-dlp-aria2c" ) ){
-
-				return false ;
-			}else{
-				return true ;
-			}
-		}
-
-		if( r.name() == "yt-dlp-test" ){
-
-			if( utils::misc::equalsAny( l.name(),"yt-dlp","yt-dlp-nightly","yt-dlp-ffmpeg","yt-dlp-aria2c" ) ){
-
-				return true ;
-			}else{
-				return false ;
-			}
+			return rl < rr_rank ;
 		}
 
 		return l.name() < r.name() ;

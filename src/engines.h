@@ -345,7 +345,7 @@ public:
 		}
 		bool valid() const
 		{
-			return !m_url.isEmpty() && !m_url.isEmpty() ;
+			return !m_url.isEmpty() && !m_fileName.isEmpty() ;
 		}
 		metadata move()
 		{

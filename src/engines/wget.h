@@ -19,6 +19,7 @@
 
 #include <QByteArray>
 #include <QRegularExpression>
+#include <memory>
 #include "../engines.h"
 
 class wget : public engines::engine::baseEngine
@@ -86,6 +87,7 @@ private:
 	bool wget2() const ;
 	bool m_isWget2_legacy = false ;
 	bool m_isWget2 = false ;
+	std::shared_ptr< bool > m_alive = std::make_shared< bool >( true ) ;
 	QByteArray m_tmp ;
 	QRegularExpression m_csi_regex ;
 };

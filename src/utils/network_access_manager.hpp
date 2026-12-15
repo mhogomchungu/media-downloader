@@ -172,9 +172,19 @@ namespace utils
 				{
 					QObject::disconnect( m_networkConn ) ;
 					QObject::disconnect( m_timerConn ) ;
+					QObject::disconnect( m_progressConn ) ;
+					QObject::disconnect( m_destroyedConn ) ;
 					m_timer.stop() ;
 					m_reply( { m_networkReply,timeOut } ) ;
 					m_progress( { true,timeOut,m_networkReply,0,0 } ) ;
+				}
+				void disconnectAll()
+				{
+					QObject::disconnect( m_networkConn ) ;
+					QObject::disconnect( m_timerConn ) ;
+					QObject::disconnect( m_progressConn ) ;
+					QObject::disconnect( m_destroyedConn ) ;
+					m_timer.stop() ;
 				}
 				bool firstSeen()
 				{
@@ -189,10 +199,16 @@ namespace utils
 
 					return s ;
 				}
-				void start( int timeOut,QMetaObject::Connection&& nc,QMetaObject::Connection&& tc )
+				void start( int timeOut,
+					    QMetaObject::Connection&& nc,
+					    QMetaObject::Connection&& tc,
+					    QMetaObject::Connection&& pc,
+					    QMetaObject::Connection&& dc )
 				{
 					m_networkConn = std::move( nc ) ;
 					m_timerConn = std::move( tc ) ;
+					m_progressConn = std::move( pc ) ;
+					m_destroyedConn = std::move( dc ) ;
 					#if QT_VERSION >= QT_VERSION_CHECK( 5,15,0 )
 						Q_UNUSED( timeOut )
 					#else
@@ -224,11 +240,25 @@ namespace utils
 				}
 				~handle()
 				{
-					m_networkReply.deleteLater() ;
+					QObject::disconnect( m_networkConn ) ;
+					QObject::disconnect( m_timerConn ) ;
+					QObject::disconnect( m_progressConn ) ;
+					QObject::disconnect( m_destroyedConn ) ;
+					m_timer.stop() ;
+					if( !m_replyDestroyed ){
+
+						m_networkReply.deleteLater() ;
+					}
+				}
+				void markReplyDestroyed()
+				{
+					m_replyDestroyed = true ;
+					this->disconnectAll() ;
 				}
 			private:
 				bool m_firstSeen = true ;
 				bool m_stopTimer = true ;
+				bool m_replyDestroyed = false ;
 				QTimer m_timer ;
 				Reply m_reply ;
 				Progress m_progress ;
@@ -236,20 +266,34 @@ namespace utils
 				QNetworkReply& m_networkReply ;
 				QMetaObject::Connection m_networkConn ;
 				QMetaObject::Connection m_timerConn ;
+				QMetaObject::Connection m_progressConn ;
+				QMetaObject::Connection m_destroyedConn ;
 			} ;
 			template< typename Reply,typename Progress,typename Function >
 			void setupReply( QNetworkReply * s,Reply&& reply,Progress&& progress,Function&& function ) const
 			{
 				auto hdl = std::make_shared< handle< Reply,Progress > >( std::move( reply ),std::move( progress ),*s,m_mutex ) ;
+				std::weak_ptr< handle< Reply,Progress > > weak( hdl ) ;
 
-				QObject::connect( s,&QNetworkReply::downloadProgress,[ &h = *hdl,function = std::move( function ) ]( qint64 r,qint64 t ){
+				auto pc = QObject::connect( s,&QNetworkReply::downloadProgress,[ weak,function = std::move( function ) ]( qint64 r,qint64 t ){
 
-					h.stopTimer() ;
+					if( auto h = weak.lock() ){
 
-					function( h,r,t ) ;
+						h->stopTimer() ;
+
+						function( *h,r,t ) ;
+					}
 				} ) ;
 
-				hdl->start( m_timeOut,QObject::connect( hdl->networkReply(),&QNetworkReply::finished,[ hdl ](){
+				auto dc = QObject::connect( s,&QObject::destroyed,[ weak ](){
+
+					if( auto h = weak.lock() ){
+
+						h->markReplyDestroyed() ;
+					}
+				} ) ;
+
+				auto nc = QObject::connect( hdl->networkReply(),&QNetworkReply::finished,[ hdl ](){
 
 					#if QT_VERSION >= QT_VERSION_CHECK( 5,15,0 )
 						   auto error = hdl->networkReply()->error() ;
@@ -260,15 +304,22 @@ namespace utils
 							   hdl->result( false ) ;
 						   }
 					#endif
-				} ),QObject::connect( hdl->timer(),&QTimer::timeout,[ hdl ](){
+				} ) ;
 
-					if( hdl->firstSeen() ){
+				auto tc = QObject::connect( hdl->timer(),&QTimer::timeout,[ weak ](){
 
-						hdl->result( true ) ;
+					if( auto h = weak.lock() ){
 
-						hdl->networkReply()->abort() ;
+						if( h->firstSeen() ){
+
+							h->result( true ) ;
+
+							h->networkReply()->abort() ;
+						}
 					}
-				} ) ) ;
+				} ) ;
+
+				hdl->start( m_timeOut,std::move( nc ),std::move( tc ),std::move( pc ),std::move( dc ) ) ;
 			}
 			template< typename Reply,typename Progress >
 			void setupReply( QNetworkReply * s,Reply&& reply,Progress&& progress ) const
