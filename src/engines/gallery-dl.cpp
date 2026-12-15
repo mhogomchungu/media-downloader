@@ -197,37 +197,52 @@ gallery_dl::gallery_dl( const engines& engines,const engines::engine& engine,QJs
 bool gallery_dl::parse( const int& s,std::vector< QByteArray >& mm,QByteArray& data )
 {
 	int counter = 0 ;
+	bool inString = false ;
+	bool escaped = false ;
 
-	int ss = s - 1 ;
-
-	while( true ){
-
-		ss++ ;
+	for( int ss = s ; ss < data.size() ; ss++ ){
 
 		auto m = data[ ss ] ;
 
-		if( m == '{' ){
+		if( inString ){
+
+			if( escaped ){
+
+				escaped = false ;
+			}else if( m == '\\' ){
+
+				escaped = true ;
+			}else if( m == '"' ){
+
+				inString = false ;
+			}
+
+			continue ;
+		}
+
+		if( m == '"' ){
+
+			inString = true ;
+		}else if( m == '{' ){
 
 			counter++ ;
 
 		}else if( m == '}' ){
 
 			counter-- ;
-		}
 
-		if( counter == 0 ){
+			if( counter == 0 ){
 
-			mm.emplace_back( data.mid( s,ss + 1 ) ) ;
+				mm.emplace_back( data.mid( s,ss - s + 1 ) ) ;
 
-			data = data.mid( ss + 1 ) ;
+				data = data.mid( ss + 1 ) ;
 
-			return false ;
-
-		}else if( ss >= data.size() ){
-
-			return true ;
+				return false ;
+			}
 		}
 	}
+
+	return true ;
 }
 
 std::vector< QByteArray > gallery_dl::parseJsonData( QByteArray& data )
@@ -347,8 +362,8 @@ public:
 	{
 		if( m.size() ){
 
-			auto a = m.first().toJsonObject().value( "url" ).toString() ;
-			auto b = m.last().toJsonObject().value( "url" ).toString() ;
+			auto a = m.first().toMap().value( "url" ).toString() ;
+			auto b = m.last().toMap().value( "url" ).toString() ;
 
 			this->setUrls( a,b ) ;
 		}
@@ -653,7 +668,7 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 
 		auto u = QDir::fromNativeSeparators( e.data() ) ;
 
-		auto n = u.indexOf( m_dir ) ;
+		auto n = m_dir.isEmpty() ? -1 : u.indexOf( m_dir ) ;
 
 		if( n != -1 ){
 
@@ -716,6 +731,11 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 			}
 		}
 	}else{
+		if( data.size() == 0 ){
+
+			return m_preProcessing.text() ;
+		}
+
 		const auto& s = data.last() ;
 
 		if( s.startsWith( "[media-downloader] cmd:" ) ){
