@@ -117,10 +117,15 @@ QString quickjs_ng::parseVersionInfo( const utils::qprocess::outPut& e )
 
 bool quickjs_ng::foundNetworkUrl( const QString& s )
 {
-	/*
-	 * We always get the 32 bit version because the 64 bit has problems on 64 bit win7.
-	 */
-	return quickjs_ng::win32ExeName() == s ;
+	if( utility::platformIsWindows() ){
+
+		/*
+		 * We always get the 32 bit version because the 64 bit has problems on 64 bit win7.
+		 */
+		return quickjs_ng::win32ExeName() == s ;
+	}else{
+		return this->engine().commandName() == s ;
+	}
 }
 
 engines::engine::jsRuntimeInstalled::engine quickjs_ng::jsRuntime()
@@ -135,6 +140,9 @@ engines::engine::jsRuntimeInstalled::engine quickjs_ng::jsRuntime()
 		}else{
 			return { "quickjs",quickjs_ng::win32ExeName() } ;
 		}
+	}else if( utility::platformIsOSX() ){
+
+		return { "quickjs","qjs-darwin" } ;
 	}else{
 		if( cpu.x86_64() ){
 

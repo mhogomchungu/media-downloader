@@ -229,48 +229,55 @@ const QByteArray& you_get::you_getFilter::operator()( Logger::Data& s )
 		if( m_title.isEmpty() ){
 
 			auto a = m.indexOf( "title:               " ) ;
-			auto b = m.indexOf( "stream:" ) ;
 
-			if( a != -1 && b != -1 ){
+			if( a != -1 ){
 
 				auto s = strLen( "title:               " ) ;
-				m_title = m.mid( a + s,b - ( a + s ) ) ;
+				auto b = m.indexOf( "stream:",a + s ) ;
+
+				if( b > a + s ){
+
+					m_title = m.mid( a + s,b - ( a + s ) ) ;
+				}
 			}
 		}
 
 		auto a = m.indexOf( "Skipping ./" ) ;
-		auto b = m.indexOf( ": file already exists" ) ;
 
-		if( a != -1 && b != -1 ){
+		if( a != -1 ){
 
 			auto s = strLen( "Skipping ./" ) ;
+			auto b = m.indexOf( ": file already exists",a + s ) ;
 
-			m_title = m.mid( a + s, b - ( a + s ) ) ;
+			if( b > a + s ){
 
-			return m_title ;
-		}else{
-			auto a = m.indexOf( "Merged into " ) ;
+				m_title = m.mid( a + s,b - ( a + s ) ) ;
 
-			if( a != -1 ){
+				return m_title ;
+			}
+		}
 
-				auto b = m.indexOf( "Saving" ) ;
+		a = m.indexOf( "Merged into " ) ;
 
-				if( b == -1 ){
+		if( a != -1 ){
 
-					b = m.indexOf( "Skipping " ) ;
-				}
+			auto s = strLen( "Merged into " ) ;
+			auto b = m.indexOf( "Saving",a + s ) ;
 
-				if( a != -1 && b != -1 ){
+			if( b == -1 ){
 
-					auto s = strLen( "Merged into " ) ;
-					m_title = m.mid( a + s, b - ( a + s ) ) ;
-
-					return m_title ;
-				}
+				b = m.indexOf( "Skipping ",a + s ) ;
 			}
 
-			return m_preProcessing.text() ;
+			if( b > a + s ){
+
+				m_title = m.mid( a + s,b - ( a + s ) ) ;
+
+				return m_title ;
+			}
 		}
+
+		return m_preProcessing.text() ;
 	}
 }
 
