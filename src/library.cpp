@@ -22,10 +22,12 @@
 #include "mainwindow.h"
 
 #include <QDir>
+#include <QPointer>
 
 library::library( const Context& ctx ) :
 	m_ctx( ctx ),
 	m_settings( m_ctx.Settings() ),
+	m_continue( false ),
 	m_ui( m_ctx.Ui() ),
 	m_table( *m_ui.tableWidgetLibrary,0,m_ctx.mainWidget().font() ),
 	m_downloadFolder( QDir::fromNativeSeparators( m_settings.downloadFolder() ) ),
@@ -39,7 +41,7 @@ library::library( const Context& ctx ) :
 
 	connect( m_ui.pbLibraryCancel,&QPushButton::clicked,[ this ](){
 
-		m_continue = false ;
+		this->cancelRunningOp() ;
 	} ) ;
 
 	connect( m_ui.pbLibraryCancelRename,&QPushButton::clicked,[ this ](){
@@ -198,8 +200,35 @@ void library::resetMenu()
 {
 }
 
+void library::cancelRunningOp()
+{
+	m_continue = false ;
+
+	if( m_opContinue ){
+
+		*m_opContinue = false ;
+	}
+}
+
+std::shared_ptr< std::atomic_bool > library::startRunningOp()
+{
+	if( m_opContinue ){
+
+		*m_opContinue = false ;
+	}
+
+	m_opContinue = std::make_shared< std::atomic_bool >( true ) ;
+
+	m_continue = true ;
+
+	return m_opContinue ;
+}
+
 void library::exiting()
 {
+	this->cancelRunningOp() ;
+
+	++m_generation ;
 }
 
 void library::retranslateUi()
@@ -216,7 +245,7 @@ void library::tabEntered()
 
 void library::tabExited()
 {
-	m_continue = false ;
+	this->cancelRunningOp() ;
 }
 
 void library::textAlignmentChanged( Qt::LayoutDirection )
@@ -238,9 +267,9 @@ bool library::hasMultipleSelections()
 	return multipleSelections > 1 ;
 }
 
-bool library::deletePath( const QString& m )
+bool library::deletePath( const QString& m,std::atomic_bool& cont )
 {
-	if( !m_continue ){
+	if( !cont ){
 
 		return true ;
 	}
@@ -249,11 +278,19 @@ bool library::deletePath( const QString& m )
 
 	if( mm.isSymLink() ){
 
-		QFile::remove( m ) ;
+#ifdef Q_OS_WIN
+		if( mm.isDir() ){
 
+			QDir().rmdir( m ) ;
+		}else{
+			QFile::remove( m ) ;
+		}
+#else
+		QFile::remove( m ) ;
+#endif
 	}else if( mm.isDir() ){
 
-		directoryManager::removeDirectory( m,m_continue ) ;
+		directoryManager::removeDirectory( m,cont ) ;
 	}else{
 		QFile::remove( m ) ;
 	}
@@ -272,42 +309,57 @@ void library::deleteEntries( library::iter items )
 
 	auto row = items.next() ;
 
+	if( row < 0 || row >= m_table.rowCount() ){
+
+		return this->deleteEntries( items.move() ) ;
+	}
+
+	auto path = m_currentPath + "/" + m_table.item( row,1 ).text() ;
+
+	auto cont = this->startRunningOp() ;
+
 	class meaw
 	{
 	public:
-		meaw( library& library,library::iter items,int row ) :
-			m_parent( library ),
+		meaw( library * lib,
+		      library::iter items,
+		      int row,
+		      QString path,
+		      std::shared_ptr< std::atomic_bool > cont ) :
+			m_parent( lib ),
 			m_items( items.move() ),
 			m_row( row ),
-			m_path( this->path() )
+			m_path( std::move( path ) ),
+			m_continue( std::move( cont ) )
 		{
 		}
 		bool bg()
 		{
-			return m_parent.deletePath( m_path ) ;
+			return library::deletePath( m_path,*m_continue ) ;
 		}
 		void fg( bool s )
 		{
-			if( !s ){
+			if( !m_parent ){
 
-				m_parent.m_table.removeRow( m_row ) ;
+				return ;
 			}
 
-			m_parent.deleteEntries( m_items.move() ) ;
+			if( !s && m_row >= 0 && m_row < m_parent->m_table.rowCount() ){
+
+				m_parent->m_table.removeRow( m_row ) ;
+			}
+
+			m_parent->deleteEntries( m_items.move() ) ;
 		}
 	private:
-		QString path() const
-		{
-			auto s = m_parent.m_table.item( m_row,1 ).text() ;
-			return m_parent.m_currentPath + "/" + s ;
-		}
-		library& m_parent ;
+		QPointer< library > m_parent ;
 		library::iter m_items ;
 		int m_row ;
 		QString m_path ;
+		std::shared_ptr< std::atomic_bool > m_continue ;
 	} ;
 
-	utils::qthread::run( meaw( *this,items.move(),row ) ) ;
+	utils::qthread::run( meaw( this,items.move(),row,std::move( path ),std::move( cont ) ) ) ;
 }
 
 void library::setRenameUiVisible( bool e )
@@ -321,6 +373,11 @@ void library::setRenameUiVisible( bool e )
 
 void library::renameFile( int row )
 {
+	if( row < 0 || row >= m_table.rowCount() ){
+
+		return ;
+	}
+
 	auto nn = m_ui.plainTextLibrarySetNewName->toPlainText() ;
 
 	auto& item = m_table.item( row,1 ) ;
@@ -331,6 +388,11 @@ void library::renameFile( int row )
 void library::keyPressed( utility::mainWindowKeyCombo m )
 {
 	if( m == utility::mainWindowKeyCombo::CTRL_D ){
+
+		if( m_table.selectedRows().empty() ){
+
+			return ;
+		}
 
 		auto a = tr( "Are You Sure You Want To Delete Selected Items?" ) ;
 
@@ -352,6 +414,11 @@ void library::keyPressed( utility::mainWindowKeyCombo m )
 
 void library::deleteEntry( int row )
 {
+	if( row < 0 || row >= m_table.rowCount() ){
+
+		return ;
+	}
+
 	if( m_table.isSelected( row ) ){
 
 		m_continue = true ;
@@ -366,34 +433,41 @@ void library::deleteEntry( int row )
 
 void library::deleteAll()
 {
-	m_continue = true ;
-
 	this->disableAll() ;
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
 
+	auto cont = this->startRunningOp() ;
+
 	class meaw
 	{
 	public:
-		meaw( library& library ) : m_parent( library )
+		meaw( library * lib,
+		      QString path,
+		      std::shared_ptr< std::atomic_bool > cont ) :
+			m_parent( lib ),
+			m_path( std::move( path ) ),
+			m_continue( std::move( cont ) )
 		{
 		}
 		void bg()
 		{
-			const auto& a = m_parent.m_currentPath ;
-			auto& b = m_parent.m_continue ;
-
-			directoryManager::removeDirectoryContents( a,b ) ;
+			directoryManager::removeDirectoryContents( m_path,*m_continue ) ;
 		}
 		void fg()
 		{
-			m_parent.showContents( m_parent.m_currentPath ) ;
+			if( m_parent ){
+
+				m_parent->showContents( m_parent->m_currentPath ) ;
+			}
 		}
 	private:
-		library& m_parent ;
+		QPointer< library > m_parent ;
+		QString m_path ;
+		std::shared_ptr< std::atomic_bool > m_continue ;
 	} ;
 
-	utils::qthread::run( meaw( *this ) ) ;
+	utils::qthread::run( meaw( this,m_currentPath,std::move( cont ) ) ) ;
 }
 
 void library::enableAll()
@@ -444,15 +518,20 @@ void library::addItem( const directoryEntries::iter& s )
 	item.setFont( m_ctx.mainWidget().font() ) ;
 }
 
-void library::addEntrySlot( const directoryEntries::iter& s )
+void library::addEntrySlot( const directoryEntries::iter& s,quint64 generation )
 {
+	if( generation != m_generation ){
+
+		return ;
+	}
+
 	if( s.hasNext() && m_continue ){
 
 		this->addItem( s ) ;
 
 		m_table.setLastRow() ;
 
-		emit this->addEntrySignal( s.next() ) ;
+		emit this->addEntrySignal( s.next(),generation ) ;
 	}else{
 		m_table.setLastRow() ;
 
@@ -593,11 +672,13 @@ void library::arrangeAndShow()
 		}
 	}
 
+	auto generation = ++m_generation ;
+
 	m_table.clear() ;
 
 	m_directoryEntries.join( m_settings.libraryShowFolderFirst() ) ;
 
-	this->addEntrySlot( m_directoryEntries.Iter() ) ;
+	this->addEntrySlot( m_directoryEntries.Iter(),generation ) ;
 }
 
 namespace Library
@@ -677,29 +758,41 @@ void library::showContents( const QString& path )
 
 	m_ui.pbLibraryCancel->setEnabled( true ) ;
 
-	m_continue = true ;
+	auto scanContinue = this->startRunningOp() ;
+
+	auto generation = ++m_generation ;
 
 	class meaw
 	{
 	public:
-		meaw( library& library,const QString& path ) :
-			m_parent( library ),
-			m_path( path )
+		meaw( library * lib,
+		      const QString& path,
+		      std::shared_ptr< std::atomic_bool > cont,
+		      quint64 generation ) :
+			m_parent( lib ),
+			m_path( path ),
+			m_continue( std::move( cont ) ),
+			m_generation( generation )
 		{
 		}
-		void bg()
+		directoryEntries bg()
 		{
-			auto& m = m_parent.m_continue ;
-			m_parent.m_directoryEntries = directoryManager::readAll( m_path,m ) ;
+			return directoryManager::readAll( m_path,*m_continue ) ;
 		}
-		void fg()
+		void fg( directoryEntries entries )
 		{
-			m_parent.arrangeAndShow() ;
+			if( m_parent && m_generation == m_parent->m_generation ){
+
+				m_parent->m_directoryEntries = std::move( entries ) ;
+				m_parent->arrangeAndShow() ;
+			}
 		}
 	private:
-		library& m_parent ;
+		QPointer< library > m_parent ;
 		QString m_path ;
+		std::shared_ptr< std::atomic_bool > m_continue ;
+		quint64 m_generation ;
 	} ;
 
-	utils::qthread::run( meaw( *this,path ) ) ;
+	utils::qthread::run( meaw( this,path,std::move( scanContinue ),generation ) ) ;
 }

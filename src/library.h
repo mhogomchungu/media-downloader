@@ -24,6 +24,8 @@
 #include <QString>
 #include <QStringList>
 #include <QDir>
+#include <atomic>
+#include <memory>
 
 #include "settings.h"
 #include "utility.h"
@@ -51,7 +53,7 @@ public:
 	void textAlignmentChanged( Qt::LayoutDirection ) ;
 private:
 signals:
-	void addEntrySignal( const directoryEntries::iter& ) ;
+	void addEntrySignal( const directoryEntries::iter&,quint64 ) ;
 private:
 	class iter
 	{
@@ -84,12 +86,14 @@ private:
 	} ;
 	void deleteEntries( library::iter ) ;
 	bool hasMultipleSelections() ;
-	bool deletePath( const QString& ) ;
+	static bool deletePath( const QString&,std::atomic_bool& ) ;
+	void cancelRunningOp() ;
+	std::shared_ptr< std::atomic_bool > startRunningOp() ;
 	void setRenameUiVisible( bool ) ;
 	void renameFile( int ) ;
 	void deleteEntry( int ) ;
 	void deleteAll() ;
-	void addEntrySlot( const directoryEntries::iter& ) ;
+	void addEntrySlot( const directoryEntries::iter&,quint64 ) ;
 	void cxMenuRequested( QPoint ) ;
 	void arrangeAndShow() ;
 	void arrangeEntries( int ) ;
@@ -106,6 +110,8 @@ private:
 	QPixmap m_folderIcon ;
 	QPixmap m_videoIcon ;
 	directoryEntries m_directoryEntries ;
+	std::shared_ptr< std::atomic_bool > m_opContinue ;
+	quint64 m_generation = 0 ;
 };
 
 #endif
