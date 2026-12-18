@@ -23,7 +23,6 @@
  */
 
 #include <iostream>
-#include <QFile>
 #include <QCoreApplication>
 #include <QStringList>
 #include <QString>
@@ -54,18 +53,6 @@ static QString tmpPath( const QString& basePath )
 	return basePath + "/tmp" ;
 }
 
-static QByteArray stdinData()
-{
-	QFile file ;
-
-	if( file.open( stdin,QIODevice::ReadOnly ) ){
-
-		return file.readAll() ;
-	}else{
-		return {} ;
-	}
-}
-
 int main( int argc,char * argv[] )
 {
 	auto basePath = appPath() ;
@@ -85,24 +72,18 @@ int main( int argc,char * argv[] )
 
 	QProcess deno ;
 
+	deno.setProcessChannelMode( QProcess::ForwardedChannels ) ;
+	deno.setInputChannelMode( QProcess::ForwardedInputChannel ) ;
+
 	deno.start( denoPath( basePath ),args ) ;
 
-	deno.waitForStarted() ;
+	if( !deno.waitForStarted( -1 ) ){
 
-	deno.write( stdinData() ) ;
-
-	deno.closeWriteChannel() ;
-
-	deno.waitForFinished() ;
-
-	auto m = deno.exitCode() ;
-
-	if( m == 0 ){
-
-		std::cout << deno.readAllStandardOutput().data() ;
-	}else{
-		std::cerr << deno.readAllStandardError().data() ;
+		std::cerr << deno.errorString().toStdString() << '\n' ;
+		return 1 ;
 	}
 
-	return m ;
+	deno.waitForFinished( -1 ) ;
+
+	return deno.exitStatus() == QProcess::NormalExit ? deno.exitCode() : 1 ;
 }

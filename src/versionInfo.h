@@ -140,7 +140,7 @@ public:
 		{
 			return m_updates ;
 		}
-		bool justFromTheNetwork()
+		bool justFromTheNetwork() const
 		{
 			return m_justFromTheNetwork ;
 		}
