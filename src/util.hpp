@@ -213,6 +213,11 @@ static inline QList< QByteArray > split( const QByteArray& e,QChar token )
 template< typename List,typename Joiner >
 static inline auto join( const List& list,typename List::size_type startPosition,const Joiner& m )
 {
+	if( startPosition >= list.size() ){
+
+		return typename List::value_type() ;
+	}
+
 	auto s = list[ startPosition ] ;
 
 	for( auto i = startPosition + 1 ; i < list.size() ; i++ ){
@@ -234,9 +239,9 @@ public:
 	{
 	}
 	Json( const QJsonObject& obj ) :
+		m_error{ 0,QJsonParseError::NoError },
 		m_doc( obj )
 	{
-		m_error.error = QJsonParseError::NoError ;
 	}
 	QByteArray toData() const
 	{
@@ -254,9 +259,10 @@ public:
 		m_error( std::move( error ) )
 	{
 	}
-	Json( QJsonDocument doc ) : m_doc( std::move( doc ) )
+	Json( QJsonDocument doc ) :
+		m_error{ 0,QJsonParseError::NoError },
+		m_doc( std::move( doc ) )
 	{
-		m_error.error = QJsonParseError::NoError ;
 	}
 	const QJsonDocument& doc() const
 	{
@@ -271,7 +277,7 @@ public:
 		return m_error.error == QJsonParseError::NoError ;
 	}
 private:
-	QJsonParseError m_error ;
+	QJsonParseError m_error{ 0,QJsonParseError::IllegalValue } ;
 	QJsonDocument m_doc ;
 } ;
 
@@ -282,15 +288,24 @@ public:
 	storage() = default;
 	storage( const storage& s )
 	{
-		this->set( s.get() ) ;
+		if( s.created() ){
+
+			this->set( s.get() ) ;
+		}
 	}
 	storage( storage& s )
 	{
-		this->set( s.get() ) ;
+		if( s.created() ){
+
+			this->set( s.get() ) ;
+		}
 	}
 	storage( storage&& s )
 	{
-		this->set( std::move( s.get() ) ) ;
+		if( s.created() ){
+
+			this->set( std::move( s.get() ) ) ;
+		}
 	}
 	template< typename ... T >
 	storage( T&& ... t )
@@ -299,15 +314,45 @@ public:
 	}
 	storage& operator=( const storage& s )
 	{
-		return this->set( s.get() ) ;
+		if( this != &s ){
+
+			if( s.created() ){
+
+				this->set( s.get() ) ;
+			}else{
+				this->clear() ;
+			}
+		}
+
+		return *this ;
 	}
 	storage& operator=( storage& s )
 	{
-		return this->set( s.get() ) ;
+		if( this != &s ){
+
+			if( s.created() ){
+
+				this->set( s.get() ) ;
+			}else{
+				this->clear() ;
+			}
+		}
+
+		return *this ;
 	}
 	storage& operator=( storage&& s )
 	{
-		return this->set( std::move( s.get() ) ) ;
+		if( this != &s ){
+
+			if( s.created() ){
+
+				this->set( std::move( s.get() ) ) ;
+			}else{
+				this->clear() ;
+			}
+		}
+
+		return *this ;
 	}
 	template< typename T >
 	storage& operator=( T&& t )
@@ -337,24 +382,25 @@ public:
 	}
 	~storage()
 	{
-		if( m_pointer ){
-
-			m_pointer->~S() ;
-			m_pointer = nullptr ;
-		}
+		this->clear() ;
 	}
 	bool created() const
 	{
 		return m_pointer ;
 	}
 private:
-	template< typename ... T >
-	storage& set( T&& ... t )
+	void clear()
 	{
 		if( m_pointer ){
 
 			m_pointer->~S() ;
+			m_pointer = nullptr ;
 		}
+	}
+	template< typename ... T >
+	storage& set( T&& ... t )
+	{
+		this->clear() ;
 
 		m_pointer = new ( &m_storage ) S( std::forward< T >( t ) ... ) ;
 		return *this ;
@@ -464,17 +510,19 @@ void Timer( int interval,Function&& function )
 		{
 			auto timer = new QTimer() ;
 
-			QObject::connect( timer,&QTimer::timeout,[ timer,this ](){
+			QObject::connect( timer,&QTimer::timeout,[ timer,interval,this ](){
+
+				timer->stop() ;
 
 				m_counter++ ;
 
 				if( m_function( m_counter ) ){
 
-					timer->stop() ;
-
 					timer->deleteLater() ;
 
 					delete this ;
+				}else{
+					timer->start( interval ) ;
 				}
 			} ) ;
 
@@ -482,7 +530,7 @@ void Timer( int interval,Function&& function )
 		}
 	private:
 		int m_counter = 0 ;
-		Function m_function ;
+		std::decay_t< Function > m_function ;
 	} ;
 
 	new Timer( interval,std::forward< Function >( function ) ) ;
@@ -494,7 +542,7 @@ void Timer( int interval,Function&& function )
 template< typename Function,util::types::has_no_argument< Function > = 0 >
 void Timer( int interval,Function&& function )
 {
-	util::Timer( interval,[ function = std::forward< Function >( function ) ]( int s ){
+	util::Timer( interval,[ function = std::forward< Function >( function ) ]( int s ) mutable {
 
 		Q_UNUSED( s )
 
@@ -516,6 +564,12 @@ public:
 		auto s = util::split( e,'.',true ) ;
 
 		auto m = s.size() ;
+
+		if( m == 0 ){
+
+			m_valid = false ;
+			return ;
+		}
 
 		try{
 			if( m == 1 ){

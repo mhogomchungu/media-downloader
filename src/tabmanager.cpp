@@ -23,6 +23,7 @@
 #include <QMimeData>
 #include <QClipboard>
 #include <QDateTime>
+#include <QPointer>
 
 tabManager::tabManager( settings& s,
 			translator& t,
@@ -117,7 +118,7 @@ void tabManager::initDone()
 		case 5 : m_about.tabEntered() ; break ;
 	}
 
-	QObject::connect( m.tabWidget,&QTabWidget::currentChanged,[ this ]( int index ){
+	QObject::connect( m.tabWidget,&QTabWidget::currentChanged,this,[ this ]( int index ){
 
 		switch( index )
 		{
@@ -234,9 +235,9 @@ void tabManager::bgThreadClipboardHandler()
 	{
 	public:
 		meaw( tabManager& parent ) :
-			m_parent( parent ),
-			m_timer( m_parent ),
-			m_id( m_parent.m_ctx.nativeHandleToMainWindow() )
+			m_parent( &parent ),
+			m_timer( parent ),
+			m_id( parent.m_ctx.nativeHandleToMainWindow() )
 		{
 		}
 		QString bg()
@@ -245,19 +246,24 @@ void tabManager::bgThreadClipboardHandler()
 		}
 		void fg( const QString& e )
 		{
+			if( !m_parent ){
+
+				return ;
+			}
+
 			if( m_timer.notTimedOut() ){
 
 				if( e.startsWith( "http" ) || e.startsWith( "yt-dlp " ) ){
 
-					m_parent.m_batchdownloader.clipboardData( e,true ) ;
+					m_parent->m_batchdownloader.clipboardData( e,true ) ;
 				}
 			}else{
 				auto a = QObject::tr( "Warning: Skipping Clipboard Content" ) ;
-				m_parent.m_batchdownloader.clipboardData( a,false ) ;
+				m_parent->m_batchdownloader.clipboardData( a,false ) ;
 			}
 		}
 	private:
-		tabManager& m_parent ;
+		QPointer< tabManager > m_parent ;
 		timeOutMonitor m_timer ;
 		ContextWinId m_id ;
 	} ;
