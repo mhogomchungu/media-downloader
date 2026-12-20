@@ -73,6 +73,25 @@ private:
 	std::vector< directoryEntries::entry > m_files ;
 	std::vector< directoryEntries::wrapper > m_joined ;
 public:
+	directoryEntries() = default ;
+	directoryEntries( directoryEntries&& ) noexcept = default ;
+	directoryEntries& operator=( directoryEntries&& ) noexcept = default ;
+	directoryEntries( const directoryEntries& other ) :
+		m_folders( other.m_folders ),
+		m_files( other.m_files )
+	{
+	}
+	directoryEntries& operator=( const directoryEntries& other )
+	{
+		if( this != &other ){
+
+			m_joined.clear() ;
+			m_folders = other.m_folders ;
+			m_files   = other.m_files ;
+		}
+
+		return *this ;
+	}
 	template< typename Function >
 	void forEachFile( Function function )
 	{
@@ -91,6 +110,7 @@ public:
 
 	void clear()
 	{
+		m_joined.clear() ;
 		m_folders.clear() ;
 		m_files.clear() ;
 	}
@@ -150,10 +170,12 @@ public:
 	}
 	void addFile( qint64 dateCreated,QString path )
 	{
+		m_joined.clear() ;
 		m_files.emplace_back( dateCreated,std::move( path ),false ) ;
 	}
 	void addFolder( qint64 dateCreated,QString path )
 	{
+		m_joined.clear() ;
 		m_folders.emplace_back( dateCreated,std::move( path ),true ) ;
 	}
 
@@ -169,7 +191,7 @@ public:
 		}
 		bool hasNext() const
 		{
-			return m_position < m_entries->size() ;
+			return m_entries != nullptr && m_position < m_entries->size() ;
 		}
 		const QString& value() const
 		{
