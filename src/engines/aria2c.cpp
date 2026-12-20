@@ -433,7 +433,10 @@ QByteArray aria2c::aria2c_dlFilter::fileName( const QByteArray& m )
 	}else{
 		auto e = m.mid( s + 1 ) ;
 
-		e.chop( 1 ) ;
+		if( e.endsWith( '"' ) ){
+
+			e.chop( 1 ) ;
+		}
 
 		if( e.contains( "." ) ){
 
