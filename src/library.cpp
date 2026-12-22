@@ -26,6 +26,7 @@
 library::library( const Context& ctx ) :
 	m_ctx( ctx ),
 	m_settings( m_ctx.Settings() ),
+	m_continue( false ),
 	m_ui( m_ctx.Ui() ),
 	m_table( *m_ui.tableWidgetLibrary,0,m_ctx.mainWidget().font() ),
 	m_downloadFolder( QDir::fromNativeSeparators( m_settings.downloadFolder() ) ),
@@ -200,6 +201,8 @@ void library::resetMenu()
 
 void library::exiting()
 {
+	m_exiting = true ;
+	m_continue = false ;
 }
 
 void library::retranslateUi()
@@ -249,7 +252,17 @@ bool library::deletePath( const QString& m )
 
 	if( mm.isSymLink() ){
 
-		QFile::remove( m ) ;
+		if( utility::platformIsWindows() ){
+
+			if( mm.isDir() ){
+
+				QDir().rmdir( m ) ;
+			}else{
+				QFile::remove( m ) ;
+			}
+		}else{
+			QFile::remove( m ) ;
+		}
 
 	}else if( mm.isDir() ){
 
@@ -387,7 +400,10 @@ void library::deleteAll()
 		}
 		void fg()
 		{
-			m_parent.showContents( m_parent.m_currentPath ) ;
+			if( !m_parent.m_exiting ){
+
+				m_parent.showContents( m_parent.m_currentPath ) ;
+			}
 		}
 	private:
 		library& m_parent ;
@@ -694,7 +710,10 @@ void library::showContents( const QString& path )
 		}
 		void fg()
 		{
-			m_parent.arrangeAndShow() ;
+			if( !m_parent.m_exiting ){
+
+				m_parent.arrangeAndShow() ;
+			}
 		}
 	private:
 		library& m_parent ;
