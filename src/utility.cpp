@@ -1186,7 +1186,7 @@ QString utility::clipboardText()
 
 		auto e = m->mimeData() ;
 
-		if( e->hasText() ){
+		if( e && e->hasText() ){
 
 			return e->text() ;
 		}

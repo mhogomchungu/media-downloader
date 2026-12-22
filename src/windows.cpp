@@ -137,26 +137,7 @@ QString windows::gateWayAddress()
 
 QString windows::getClipBoardText( const ContextWinId& wId )
 {
-	class String
-	{
-	public:
-		void operator=( const char * s )
-		{
-			m_value = s ;
-		}
-		void operator=( const wchar_t * s )
-		{
-			m_value = QString::fromWCharArray( s ) ;
-		}
-		operator QString()
-		{
-			return m_value ;
-		}
-	private:
-		QString m_value ;
-	} ;
-
-	String s ;
+	QString s ;
 
 	auto format = utility::Qt6Version() ? CF_UNICODETEXT : CF_TEXT ;
 
@@ -168,14 +149,26 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 
 			if( hglb ){
 
-				auto lptstr = static_cast< LPTSTR >( GlobalLock( hglb ) ) ;
+				auto lock = GlobalLock( hglb ) ;
 
-				if( lptstr ){
+				if( utility::Qt6Version() ){
 
-					s = lptstr ;
+					auto m = static_cast< LPCWSTR >( lock ) ;
 
-					GlobalUnlock( hglb ) ;
+					if( m ){
+
+						s = QString::fromWCharArray( m ) ;
+					}
+				}else{
+					auto m = static_cast< LPCSTR >( lock ) ;
+
+					if( m ){
+
+						s = m ;
+					}
 				}
+
+				GlobalUnlock( hglb ) ;
 			}
 
 			CloseClipboard() ;
