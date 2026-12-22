@@ -656,7 +656,6 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 
 			return this->download( opts.move() ) ;
 		}
-
 	}
 
 	auto m = QObject::tr( "Failed To Parse Data From: %1" ).arg( engine.downloadUrl() ) ;
@@ -670,7 +669,6 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 	engine.setBroken() ;
 
 	this->printVersion( opts.move(),false ) ;
-
 }
 
 void networkAccess::download( engines::Iterator e,networkAccess::reportDone rd ) const
