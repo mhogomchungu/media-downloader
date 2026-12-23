@@ -974,7 +974,7 @@ void configure::clearStuff()
 
 				this->deleteOldUpdatedVersions() ;
 
-			}else if( true ){
+			}else if( utility::platformisFlatPak() ){
 
 				m_parent.clearFlatpakTmpFiles( m_basePath ) ;
 
@@ -987,7 +987,6 @@ void configure::clearStuff()
 			m_parent.checkExtensionUpdate() ;
 		}
 	private:
-
 		void deleteOldUpdatedVersions()
 		{
 			class woof
