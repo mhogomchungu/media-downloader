@@ -221,7 +221,7 @@
     </message>
     <message>
         <source>Get List Options:</source>
-        <translation>&gt;الحصول على قائمة الخيارات</translation>
+        <translation>الحصول على قائمة الخيارات</translation>
     </message>
     <message>
         <source>Subscriptions</source>
@@ -365,87 +365,87 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Name Of Web Browser To Get Cookies From</source>
-        <translation type="unfinished"></translation>
+        <translation>اسم المتصفح الذي تؤخذ منه ملفات تعريف الارتباط</translation>
     </message>
     <message>
         <source>Theme(Need A Restart)</source>
-        <translation type="unfinished"></translation>
+        <translation>السمة (تتطلب إعادة التشغيل)</translation>
     </message>
     <message>
         <source>Switch Between Setting Browser Name And Path To Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>التبديل بين تعيين اسم المتصفح ومسار ملف تعريف الارتباط</translation>
     </message>
     <message>
         <source>Show MetaData In Batch Downloader</source>
-        <translation type="unfinished"></translation>
+        <translation>إظهار البيانات الوصفية في التنزيل المتعدد</translation>
     </message>
     <message>
         <source>Auto Download Added Entries In Batch Downloader</source>
-        <translation type="unfinished"></translation>
+        <translation>التنزيل التلقائي للروابط المضافة في التنزيل المتعدد</translation>
     </message>
     <message>
         <source>Notify When Download Completes</source>
-        <translation type="unfinished"></translation>
+        <translation>الإشعار عند اكتمال التنزيل</translation>
     </message>
     <message>
         <source>Notify When All Downloads Complete</source>
-        <translation type="unfinished"></translation>
+        <translation>نبّهني عند اكتمال جميع التنزيلات</translation>
     </message>
     <message>
         <source>Engine&apos;s Options</source>
-        <translation type="unfinished"></translation>
+        <translation>خيارات الأداة</translation>
     </message>
     <message>
         <source>Extensions</source>
-        <translation type="unfinished"></translation>
+        <translation>الإضافات</translation>
     </message>
     <message>
         <source>Remove An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>حذف إضافة</translation>
     </message>
     <message>
         <source>Update An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>تحديث إضافة</translation>
     </message>
     <message>
         <source>Add An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>تثبيت إضافة</translation>
     </message>
     <message>
         <source>Open Binary Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>فتح مجلد الملفات التنفيذية</translation>
     </message>
     <message>
         <source>Open Extension Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>فتح مجلد الإضافات</translation>
     </message>
     <message>
         <source>UI Scale</source>
-        <translation type="unfinished"></translation>
+        <translation>مقياس الواجهة</translation>
     </message>
     <message>
         <source>A Restart Is Required After Every Change</source>
-        <translation type="unfinished"></translation>
+        <translation>يلزم إعادة التشغيل بعد كل تغيير</translation>
     </message>
     <message>
         <source>Scale Up</source>
-        <translation type="unfinished"></translation>
+        <translation>تكبير</translation>
     </message>
     <message>
         <source>Scale Down</source>
-        <translation type="unfinished"></translation>
+        <translation>تصغير</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>إعادة تعيين</translation>
     </message>
     <message>
         <source>Use Deno From System If Available</source>
-        <translation type="unfinished"></translation>
+        <translation>استخدام Deno المثبت في النظام إذا كان متوفرًا</translation>
     </message>
     <message>
         <source>Use Extension From System If Available</source>
-        <translation type="unfinished"></translation>
+        <translation>استخدام الإضافة المثبتة في النظام إذا كانت متوفرة</translation>
     </message>
 </context>
 <context>
@@ -600,7 +600,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Error, executable to backend &quot;%1&quot; could not be found</source>
-        <translation>خطأ، تعذّر العثور على الملف القابل للتنفيذ لل الواجهة الخلفية &quot;%1&quot;</translation>
+        <translation>خطأ، تعذّر العثور على الملف القابل للتنفيذ للواجهة الخلفية &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Engine &quot;%1&quot; requires atleast version &quot;%2&quot; of Media Downloader</source>
@@ -724,7 +724,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Failed to find version information, make sure &quot;%1&quot; is installed and works properly</source>
-        <translation>فشل في العثور على معلومات الإصدار، تأكد من تثبيت &quot;%1&quot; %1&quot; وأنه يعمل بشكل صحيح</translation>
+        <translation>فشل في العثور على معلومات الإصدار، تأكد من تثبيت &quot;%1&quot; وأنه يعمل بشكل صحيح</translation>
     </message>
     <message>
         <source>Found version</source>
@@ -764,7 +764,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Downloading</source>
-        <translation>جارٍ التنزيل</translation>
+        <translation>جاري التنزيل</translation>
     </message>
     <message>
         <source>Destination</source>
@@ -876,7 +876,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Newest Version Is %1, Updating</source>
-        <translation>الإصدار الأحدث هو %1، جارٍ التحديث</translation>
+        <translation>الإصدار الأحدث هو %1، جاري التحديث</translation>
     </message>
     <message>
         <source>Checking installed version of %1</source>
@@ -1004,159 +1004,159 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Show/Hide Controls</source>
-        <translation type="unfinished"></translation>
+        <translation>إظهار/إخفاء أزرار التحكم</translation>
     </message>
     <message>
         <source>Merging Audio and Video Together</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري دمج الصوت والفيديو</translation>
     </message>
     <message>
         <source>Remuxing video</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري تغيير حاوية الفيديو</translation>
     </message>
     <message>
         <source>Greek (Greece)</source>
-        <translation type="unfinished"></translation>
+        <translation>اليونانية (اليونان)</translation>
     </message>
     <message>
         <source>Platform Default</source>
-        <translation type="unfinished"></translation>
+        <translation>الوضع الافتراضي للنظام</translation>
     </message>
     <message>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>فاتح</translation>
     </message>
     <message>
         <source>Failed To Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>فشلت إعادة التسمية</translation>
     </message>
     <message>
         <source>Completed: %1, Running: %2, Not Started: %3, Succeeded: %4, Failed: %5, Cancelled: %6</source>
-        <translation type="unfinished"></translation>
+        <translation>اكتمل: %1، قيد التنزيل: %2، لم يبدأ: %3، نجح: %4، فشل: %5، أُلغي: %6</translation>
     </message>
     <message>
         <source>Stopping Because Media Is Already In Archive File</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري الإيقاف لأن الوسائط موجودة بالفعل في ملف الأرشيف</translation>
     </message>
     <message>
         <source>Bulgarien (Bulgaria)</source>
-        <translation type="unfinished"></translation>
+        <translation>البلغارية (بلغاريا)</translation>
     </message>
     <message>
         <source>Open Urls With %2</source>
-        <translation type="unfinished"></translation>
+        <translation>فتح الروابط باستخدام %2</translation>
     </message>
     <message>
         <source>Default Player</source>
-        <translation type="unfinished"></translation>
+        <translation>المشغل الافتراضي</translation>
     </message>
     <message>
         <source>Warning, Nothing Was Downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>تحذير، لم يُنزَّل أي شيء</translation>
     </message>
     <message>
         <source>Download Cancelled, Playlist Urls Are Not Allowed In This Tab</source>
-        <translation type="unfinished"></translation>
+        <translation>أُلغي التنزيل، روابط قوائم التشغيل غير مسموح بها في هذا التبويب</translation>
     </message>
     <message>
         <source>Download Cancelled Because A Condition Was Not Met</source>
-        <translation type="unfinished"></translation>
+        <translation>أُلغي التنزيل لعدم تحقق أحد الشروط</translation>
     </message>
     <message>
         <source>Download Failed, Unknown Reason</source>
-        <translation type="unfinished"></translation>
+        <translation>فشل التنزيل، السبب غير معروف</translation>
     </message>
     <message>
         <source>Download Failed, Network Issue</source>
-        <translation type="unfinished"></translation>
+        <translation>فشل التنزيل، مشكلة في الشبكة</translation>
     </message>
     <message>
         <source>Ukrainian (Ukraine)</source>
-        <translation type="unfinished"></translation>
+        <translation>الأوكرانية (أوكرانيا)</translation>
     </message>
     <message>
         <source>Renaming &quot;%1&quot; to &quot;%2&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>إعادة تسمية &quot;%1&quot; إلى &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Renaming Failed: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>فشلت إعادة التسمية: %3</translation>
     </message>
     <message>
         <source>Skipping Checking Download Hash</source>
-        <translation type="unfinished"></translation>
+        <translation>تخطّي التحقق من بصمة التنزيل</translation>
     </message>
     <message>
         <source>Ignoring Download Because Hashes Do Not Match</source>
-        <translation type="unfinished"></translation>
+        <translation>تم تجاهل الملف المنزّل لأن بصمته غير مطابقة</translation>
     </message>
     <message>
         <source>Expected &quot;%1&quot; but obtained &quot;%2&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>المتوقع &quot;%1&quot; لكن الناتج &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Failed To Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>فشل الحذف</translation>
     </message>
     <message>
         <source>Renaming file to: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري إعادة تسمية الملف إلى: %1</translation>
     </message>
     <message>
         <source>Skipping Checking Version Info For Engine &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>تخطّي التحقق من معلومات إصدار الأداة &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Failed To Find &quot;bsdtar&quot; or &quot;unzip&quot; Executable</source>
-        <translation type="unfinished"></translation>
+        <translation>فشل في العثور على الملف القابل للتنفيذ &quot;bsdtar&quot; أو &quot;unzip&quot;</translation>
     </message>
     <message>
         <source>New Ui Scale Factor: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>مقياس الواجهة الجديد: %1</translation>
     </message>
     <message>
         <source>Getting</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري جلب الملف</translation>
     </message>
     <message>
         <source>Paste Clipboard Url</source>
-        <translation type="unfinished">لصق رابط من الحافظة</translation>
+        <translation>لصق رابط من الحافظة</translation>
     </message>
     <message>
         <source>Extracting Audio</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري استخراج الصوت</translation>
     </message>
     <message>
         <source>Show Download History</source>
-        <translation type="unfinished"></translation>
+        <translation>إظهار سجل التنزيلات</translation>
     </message>
     <message>
         <source>Sign In To Confirm You Age</source>
-        <translation type="unfinished"></translation>
+        <translation>قم بتسجيل الدخول لتأكيد عمرك</translation>
     </message>
     <message>
         <source>Current Language in Use: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>اللغة المستخدمة حاليًا: %1</translation>
     </message>
     <message>
         <source>Qt Version: %1&lt;br&gt;&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>إصدار Qt: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <source>Translators: NAME_AND_DATE_EXAMPLE: John Smith(2021-2026), Tembo(2022,2025)</source>
-        <translation type="unfinished"></translation>
+        <translation>المترجمون: Ahmed Deria (2024)، jssrom (2026)</translation>
     </message>
     <message>
         <source>Failed To Parse Data From: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>فشل في تحليل البيانات من: %1</translation>
     </message>
     <message>
         <source>Windows Version: %1&lt;br&gt;&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>إصدار ويندوز: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <source>Solving JavaScript challenges And This May Take A While</source>
-        <translation type="unfinished"></translation>
+        <translation>جاري حل تحديات JavaScript وقد يستغرق ذلك بعض الوقت</translation>
     </message>
 </context>
 <context>
@@ -1178,7 +1178,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Downloading comments</source>
-        <translation>جارٍ تنزيل التعليقات</translation>
+        <translation>جاري تنزيل التعليقات</translation>
     </message>
     <message>
         <source>Download</source>
@@ -1222,19 +1222,19 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Downloading subtitles</source>
-        <translation>جارٍ تنزيل الترجمات</translation>
+        <translation>جاري تنزيل الترجمات</translation>
     </message>
     <message>
         <source>Sort By Date Ascending</source>
-        <translation>الترتيب حسب التاريخ تصاعديًا</translation>
+        <translation>الفرز حسب التاريخ تصاعديًا</translation>
     </message>
     <message>
         <source>Sort By Date Descending</source>
-        <translation>الترتيب حسب التاريخ تنازليًا</translation>
+        <translation>الفرز حسب التاريخ تنازليًا</translation>
     </message>
     <message>
         <source>Sort By Likes</source>
-        <translation>الترتيب حسب عدد مرات الإعجاب</translation>
+        <translation>الفرز حسب عدد مرات الإعجاب</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -1281,27 +1281,27 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Select A Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>حدد ملف تعريف الارتباط</translation>
     </message>
     <message>
         <source>Name Of Web Browser To Get Cookies From</source>
-        <translation type="unfinished"></translation>
+        <translation>اسم المتصفح الذي تؤخذ منه ملفات تعريف الارتباط</translation>
     </message>
     <message>
         <source>Set Path To Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>تعيين مسار ملف تعريف الارتباط</translation>
     </message>
     <message>
         <source>Current Ui Scale Factor: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>مقياس الواجهة الحالي: %1</translation>
     </message>
     <message>
         <source>Text Encoding</source>
-        <translation type="unfinished">ترميز النص</translation>
+        <translation>ترميز النص</translation>
     </message>
     <message>
         <source>Enable AutoDownloading</source>
-        <translation type="unfinished"></translation>
+        <translation>تفعيل التنزيل التلقائي</translation>
     </message>
 </context>
 <context>
@@ -1352,7 +1352,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Are You Sure You Want To Delete Selected Items?</source>
-        <translation type="unfinished"></translation>
+        <translation>هل أنت متأكد من رغبتك في حذف العناصر المحددة؟</translation>
     </message>
 </context>
 <context>
@@ -1367,15 +1367,15 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Show All</source>
-        <translation type="unfinished"></translation>
+        <translation>عرض الكل</translation>
     </message>
     <message>
         <source>Enable Download History</source>
-        <translation type="unfinished"></translation>
+        <translation>تفعيل سجل التنزيلات</translation>
     </message>
     <message>
         <source>Clear</source>
-        <translation type="unfinished">مسح</translation>
+        <translation>مسح</translation>
     </message>
 </context>
 <context>
@@ -1426,7 +1426,7 @@ Exampe 2: ${gateway}:8080</source>
     </message>
     <message>
         <source>Downloading video info</source>
-        <translation>جارٍ تنزيل معلومات الفيديو</translation>
+        <translation>جاري تنزيل معلومات الفيديو</translation>
     </message>
     <message>
         <source>Show Controls</source>
