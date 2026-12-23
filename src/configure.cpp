@@ -878,12 +878,8 @@ QString configure::setUrl( const QString& e )
 	return url + hash + "/extensions/" + e ;
 }
 
-void configure::init_done()
+void configure::checkExtensionUpdate()
 {
-	this->setCookieSourceLabel( m_settings.cookieSourceSetToBrowerName() ) ;
-
-	m_tablePresetOptions.selectLast() ;
-
 	class updates
 	{
 	public:
@@ -936,6 +932,97 @@ void configure::init_done()
 			}
 		}
 	}
+}
+
+void configure::clearFlatpakTmpFiles( const QString& s )
+{
+	class woof
+	{
+	public:
+		woof( const QString& e ) : m_path( e )
+		{
+		}
+		void operator()( const QString& e  )
+		{
+			if( e.endsWith( ".m3u8" ) ){
+
+				QFile::remove( m_path + "/" + e ) ;
+			}
+		}
+	private:
+		QString m_path ;
+	} ;
+
+	auto ee = s + "/tmp" ;
+
+	directoryManager::readAll( ee ).forEachFile( woof( ee ) ) ;
+}
+
+void configure::clearStuff()
+{
+	class meaw
+	{
+	public:
+		meaw( configure& s ) :
+			m_parent( s ),
+			m_basePath( m_parent.m_ctx.Engines().engineDirPaths().basePath() )
+		{
+		}
+		void bg()
+		{
+			if( utility::platformIsWindows() ){
+
+				this->deleteOldUpdatedVersions() ;
+
+			}else if( true ){
+
+				m_parent.clearFlatpakTmpFiles( m_basePath ) ;
+
+				auto& s = m_parent.m_ctx.Settings() ;
+				s.flatpakIntance().getVLC().checkAvailability() ;
+			}
+		}
+		void fg()
+		{
+			m_parent.checkExtensionUpdate() ;
+		}
+	private:
+
+		void deleteOldUpdatedVersions()
+		{
+			class woof
+			{
+			public:
+				woof( const QString& e ) : m_path( e )
+				{
+				}
+				void operator()( const QString& e  )
+				{
+					if( e.startsWith( "update-" ) ){
+
+						QDir( m_path + "/" + e ).removeRecursively() ;
+					}
+				}
+			private:
+				const QString& m_path ;
+			} ;
+
+			directoryManager::readAll( m_basePath ).forEachFolder( woof( m_basePath ) ) ;
+		}
+		configure& m_parent ;
+		const QString& m_basePath ;
+	} ;
+
+	utils::qthread::run( meaw( *this ) ) ;
+}
+
+void configure::init_done()
+{
+	this->setCookieSourceLabel( m_settings.cookieSourceSetToBrowerName() ) ;
+
+	m_tablePresetOptions.selectLast() ;
+
+	this->clearStuff() ;
 }
 
 void configure::retranslateUi()
@@ -1606,6 +1693,12 @@ void configure::resetMenu()
 
 void configure::exiting()
 {
+	if( utility::platformisFlatPak() ){
+
+		auto m = m_ctx.Engines().engineDirPaths().basePath() ;
+
+		this->clearFlatpakTmpFiles( m ) ;
+	}
 }
 
 void configure::enableAll()

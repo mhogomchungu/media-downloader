@@ -369,6 +369,9 @@ private:
 	QMenu * removeExtenion() ;
 	void addEngine( const QByteArray&,const QString& ) ;
 	void saveOptions() ;
+	void clearStuff() ;
+	void checkExtensionUpdate() ;
+	void clearFlatpakTmpFiles( const QString& ) ;
 	enum class engineOptions{ url,options,both } ;
 	void setEngineOptions( const QString&,engineOptions ) ;
 	void savePresetOptions() ;

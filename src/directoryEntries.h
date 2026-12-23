@@ -100,6 +100,14 @@ public:
 			function( it.path() ) ;
 		}
 	}
+	template< typename Function >
+	void forEachFolder( Function function )
+	{
+		for( const auto& it : m_folders ){
+
+			function( it.path() ) ;
+		}
+	}
 	enum class ICON{ FILE,FOLDER } ;
 	directoryEntries move()
 	{

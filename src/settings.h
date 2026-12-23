@@ -416,7 +416,6 @@ private:
 	QString setOptionWithEngineName( const QString& opts,const QString& engineName ) ;
 	QString getOptionsHistoryTabName( settings::tabName,const QString& engineName ) ;
 	QString appDataLocation() ;
-	void clearFlatPakTemps() ;
 
 	std::unique_ptr< QSettings > setConfig( const QString& path ) ;
 	std::vector< settings::mediaPlayer::PlayerOpts > openWith() ;
@@ -507,16 +506,11 @@ private:
 		{
 			return m_portableVersion ;
 		}
-		const QString& pathToOldUpdatedVersion() const
-		{
-			return m_pathToOldUpdatedVersion ;
-		}
 	private:
 		QString m_dataPath ;
 		QString m_exePath ;
 		QString m_exe3PartyBinPath ;
 		QString m_defaultPortableVersionDownloadFolder ;
-		QString m_pathToOldUpdatedVersion ;
 		bool m_portableVersion ;
 	} ;
 

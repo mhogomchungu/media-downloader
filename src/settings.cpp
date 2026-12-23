@@ -530,7 +530,6 @@ void settings::openUrl( const QString& e )
 
 settings::~settings()
 {
-	this->clearFlatPakTemps() ;
 }
 
 QSettings& settings::bk()
@@ -540,38 +539,6 @@ QSettings& settings::bk()
 
 void settings::init_done()
 {
-	class meaw
-	{
-	public:
-		meaw( settings& s ) : m_parent( s )
-		{
-		}
-		void bg()
-		{
-			if( utility::platformIsWindows() ){
-
-				const auto& m = m_parent.m_options.pathToOldUpdatedVersion() ;
-
-				if( !m.isEmpty() ){
-
-					QDir( m ).removeRecursively() ;
-				}
-
-			}else if( utility::platformisFlatPak() ){
-
-				m_parent.clearFlatPakTemps() ;
-
-				m_parent.flatpakIntance().getVLC().checkAvailability() ;
-			}
-		}
-		void fg()
-		{
-		}
-	private:
-		settings& m_parent ;
-	} ;
-
-	utils::qthread::run( meaw( *this ) ) ;
 }
 
 void settings::setTabNumber( int s )
@@ -1313,22 +1280,6 @@ void settings::setWindowDimensions( const QString& window,const QString& dimenst
 	m_settings.setValue( "WindowDimensions_" + window,dimenstion ) ;
 }
 
-void settings::clearFlatPakTemps()
-{
-	if( utility::platformisFlatPak() ){
-
-		auto ee = m_appDataPath + "tmp" ;
-
-		directoryManager::readAll( ee ).forEachFile( [ & ]( const QString& e ){
-
-			if( e.endsWith( ".m3u8" ) ){
-
-				QFile::remove( ee + "/" + e ) ;
-			}
-		} ) ;
-	}
-}
-
 QString settings::windowsDimensions( const QString& window )
 {
 	auto m = "WindowDimensions_" + window ;
@@ -1373,8 +1324,6 @@ settings::options::options( const utility::cliArguments& args,const QString& app
 		m_exePath = utility::windowsApplicationDirPath() ;
 
 		if( args.runningUpdated() ){
-
-			m_pathToOldUpdatedVersion = args.pathToOldUpdatedVersion() ;
 
 			m_dataPath = args.dataPath() ;
 

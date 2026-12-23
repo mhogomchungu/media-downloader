@@ -110,6 +110,39 @@ private:
 	QString m_aboutInstanceVersion ;
 } ;
 
+static void markFolderForDeletion( const QString& oldName )
+{
+	/*
+	 * The folder will be deleted in configure::init_done()
+	 */
+
+	QString newName ;
+
+	while( true ){
+
+		auto m = utility::simpleRandomNumber() ;
+
+		newName = oldName + "-" + QString::number( m ) ;
+
+		if( QFileInfo::exists( newName ) ){
+
+			QThread::currentThread()->sleep( 1 ) ;
+		}else{
+			break ;
+		}
+	}
+
+	for( int i = 0 ; i < 3 ; i++ ){
+
+		if( QDir().rename( oldName,newName ) ){
+
+			break ;
+		}else{
+			QThread::currentThread()->sleep( 1 ) ;
+		}
+	}
+}
+
 static runTimeVersionInfo& runTimeVersions()
 {
 	static runTimeVersionInfo m ;
@@ -1606,29 +1639,13 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 	const auto update_new  = ew ? cpath + "update_new" : cpath + "/update_new" ;
 	const auto update      = ew ? cpath + "update" : cpath + "/update" ;
 
-	QString updated_old ;
-
 	if( QFile::exists( update_new ) ){
 
 		QDir dir ;
 
 		if( QFile::exists( update ) ){
 
-			while( true ){
-
-				auto m = utility::simpleRandomNumber() ;
-
-				updated_old = update + "-" + QString::number( m ) ;
-
-				if( QFileInfo::exists( updated_old ) ){
-
-					QThread::currentThread()->sleep( 1 ) ;
-				}else{
-					break ;
-				}
-			}
-
-			dir.rename( update,updated_old ) ;
+			utility::local::markFolderForDeletion( update )  ;
 		}
 
 		dir.rename( update_new,update ) ;
@@ -1657,7 +1674,7 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 			if( cv < uv ){
 
 				auto e = s.portableVersion() ;
-				auto args = cargs.arguments( cpath,exeDirPath,updated_old,e ) ;
+				auto args = cargs.arguments( cpath,exeDirPath,e ) ;
 
 				QProcess exe ;
 
@@ -1667,7 +1684,7 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 
 				return utility::local::start_updated( exe ) ;
 			}else{
-				utils::qthread::run( [ update ]{ QDir( update ).removeRecursively() ; } ) ;
+				utility::local::markFolderForDeletion( update )  ;
 			}
 		}
 	}
@@ -2003,11 +2020,6 @@ QString utility::cliArguments::originalVersion() const
 	return this->value( "--running-version" ) ;
 }
 
-QString utility::cliArguments::pathToOldUpdatedVersion() const
-{
-	return this->value( "--path-to-old-updated-version" ) ;
-}
-
 QString utility::cliArguments::value( const char * m ) const
 {
 	for( auto it = m_args.begin() ; it != m_args.end() ; it++ ){
@@ -2028,7 +2040,6 @@ QString utility::cliArguments::value( const char * m ) const
 
 QStringList utility::cliArguments::arguments( const QString& cpath,
 					      const QString& exeDirPath,
-					      const QString& oldVersionPath,
 					      bool portableVersion ) const
 {
 	auto args = m_args ;
@@ -2046,12 +2057,6 @@ QStringList utility::cliArguments::arguments( const QString& cpath,
 	if( portableVersion ){
 
 		args.append( "--portable" ) ;
-	}
-
-	if( !oldVersionPath.isEmpty() ){
-
-		args.append( "--path-to-old-updated-version" ) ;
-		args.append( oldVersionPath ) ;
 	}
 
 	args.append( "--exe-org-path" ) ;
