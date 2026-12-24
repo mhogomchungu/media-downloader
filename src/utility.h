@@ -1015,6 +1015,7 @@ namespace utility
 	bool platformIsLikeWindows() ;
 	bool platformisFlatPak() ;
 	bool platformIsAppImage() ;
+	bool markFolderForDeletion( const QString& oldName ) ;
 	bool filenameTooLongError( const QByteArray& ) ;
 	QString truncateFileName( const QString&,const QByteArray& ) ;
 	QString shortFileNameTemplate( const QString& ) ;

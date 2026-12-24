@@ -110,39 +110,6 @@ private:
 	QString m_aboutInstanceVersion ;
 } ;
 
-static void markFolderForDeletion( const QString& oldName )
-{
-	/*
-	 * The folder will be deleted in configure::init_done()
-	 */
-
-	QString newName ;
-
-	while( true ){
-
-		auto m = utility::simpleRandomNumber() ;
-
-		newName = oldName + "-" + QString::number( m ) ;
-
-		if( QFileInfo::exists( newName ) ){
-
-			QThread::currentThread()->sleep( 1 ) ;
-		}else{
-			break ;
-		}
-	}
-
-	for( int i = 0 ; i < 3 ; i++ ){
-
-		if( QDir().rename( oldName,newName ) ){
-
-			break ;
-		}else{
-			QThread::currentThread()->sleep( 1 ) ;
-		}
-	}
-}
-
 static runTimeVersionInfo& runTimeVersions()
 {
 	static runTimeVersionInfo m ;
@@ -370,6 +337,43 @@ static QStringList listOptionsFromDownloadOptions( const QString& e )
 
 }
 
+}
+
+bool utility::markFolderForDeletion( const QString& oldName )
+{
+	/*
+	 * The folder will be deleted in configure::init_done()
+	 */
+
+	QString newName ;
+
+	while( true ){
+
+		auto m = utility::simpleRandomNumber() ;
+
+		newName = "markedForDeletion-" + oldName + "-" + QString::number( m ) ;
+
+		if( QFileInfo::exists( newName ) ){
+
+			QThread::currentThread()->sleep( 1 ) ;
+		}else{
+			break ;
+		}
+	}
+
+	QDir dir ;
+
+	for( int i = 0 ; i < 3 ; i++ ){
+
+		if( dir.rename( oldName,newName ) ){
+
+			return true ;
+		}else{
+			QThread::currentThread()->sleep( 1 ) ;
+		}
+	}
+
+	return false ;
 }
 
 QJsonArray utility::formatConfigDataFromSaving( const QJsonArray& array,
@@ -1645,7 +1649,7 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 
 		if( QFile::exists( update ) ){
 
-			utility::local::markFolderForDeletion( update )  ;
+			utility::markFolderForDeletion( update )  ;
 		}
 
 		dir.rename( update_new,update ) ;
@@ -1684,7 +1688,7 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 
 				return utility::local::start_updated( exe ) ;
 			}else{
-				utility::local::markFolderForDeletion( update )  ;
+				utility::markFolderForDeletion( update )  ;
 			}
 		}
 	}
