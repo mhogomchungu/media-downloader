@@ -1266,6 +1266,10 @@ void networkAccess::downloadSpeed::setInitialTimeStamp()
 
 qint64 networkAccess::downloadSpeed::currentSecsSinceEpoch()
 {
+	/*
+	 * We can not use QDateTime::currentSecsSinceEpoch() because it was
+	 * introduced in Qt 5.8 and we support earlier versions.
+	 */
 	auto now = std::chrono::system_clock::now() ;
 	return static_cast< qint64 >( std::chrono::system_clock::to_time_t( now ) ) ;
 }

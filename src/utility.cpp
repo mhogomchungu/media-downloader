@@ -1551,12 +1551,12 @@ void utility::addJsonCmd::add( const utility::addJsonCmd::entry& e )
 
 QString utility::fromSecsSinceEpoch( qint64 s )
 {
-#if QT_VERSION >= QT_VERSION_CHECK( 6,5,0 )
-	auto dt = QDateTime::fromSecsSinceEpoch( s,QTimeZone::utc() ) ;
-#else
-	auto dt = QDateTime::fromSecsSinceEpoch( s,Qt::UTC ) ;
-#endif
-	return dt.isValid() ? dt.toString() : QString() ;
+	/*
+	 * We can not use QDateTime::fromSecsSinceEpoch() because it was
+	 * introduced in Qt 5.8 and we support earlier versions.
+	 */
+	std::time_t epoch = static_cast< std::time_t >( s ) ;
+	return QString( std::asctime( std::gmtime( &epoch ) ) ).trimmed() ;
 }
 
 utility::downLoadOptions utility::setDownloadOptions( const engines::engine& engine,
