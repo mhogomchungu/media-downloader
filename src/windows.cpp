@@ -141,11 +141,11 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 
 	auto format = utility::Qt6Version() ? CF_UNICODETEXT : CF_TEXT ;
 
-	if( IsClipboardFormatAvailable( format ) ){
+	if( IsClipboardFormatAvailable( CF_UNICODETEXT ) ){
 
 		if( OpenClipboard( wId.value() ) ){
 
-			auto hglb = GetClipboardData( format ) ;
+			auto hglb = GetClipboardData( CF_UNICODETEXT ) ;
 
 			if( hglb ){
 
@@ -219,6 +219,26 @@ std::vector< utility::PlayerOpts > getMediaPlayers( REGSAM wow )
 		DWORD * size()
 		{
 			return &m_size ;
+		}
+		DWORD byteCapacity() const
+		{
+			return static_cast< DWORD >( m_buffer.size() * sizeof( wchar_t ) ) ;
+		}
+		QString qdataFromBytes( DWORD byteCount ) const
+		{
+			auto chars = byteCount / sizeof( wchar_t ) ;
+
+			if( chars > m_buffer.size() ){
+
+				chars = m_buffer.size() ;
+			}
+
+			while( chars > 0 && m_buffer[ chars - 1 ] == L'\0' ){
+
+				chars-- ;
+			}
+
+			return QString::fromWCharArray( m_buffer.data(),static_cast< int >( chars ) ) ;
 		}
 		bool valid() const
 		{
@@ -309,12 +329,13 @@ std::vector< utility::PlayerOpts > getMediaPlayers( REGSAM wow )
 			buffer subKey ;
 
 			auto path = L"shell\\open\\command" ;
+			auto byteSize = subKey.byteCapacity() ;
 
-			auto st = RegGetValueW( m_key,path,N,RRF_RT_REG_SZ,N,subKey.data(),subKey.size() ) ;
+			auto st = RegGetValueW( m_key,path,N,RRF_RT_REG_SZ,N,subKey.data(),&byteSize ) ;
 
 			if( st == ERROR_SUCCESS ){
 
-				return subKey.qdata() ;
+				return subKey.qdataFromBytes( byteSize ) ;
 			}else{
 				return {} ;
 			}

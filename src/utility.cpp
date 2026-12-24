@@ -40,8 +40,12 @@
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#if QT_VERSION >= QT_VERSION_CHECK( 6,5,0 )
+#include <QTimeZone>
+#endif
 #include <QVBoxLayout>
 
 #include <ctime>
@@ -469,32 +473,54 @@ bool utility::filenameTooLongError( const QByteArray& output )
 
 QString utility::truncateFileName( const QString& downloadFolder,const QByteArray& output )
 {
-	auto s = output.lastIndexOf( "-" ) ;
+	auto m = utility::local::failedFileName( output ) ;
 
-	if( s == - 1 ){
+	if( m.isEmpty() ){
 
-		auto m = utility::local::failedFileName( output ) ;
-
-		m = utility::local::editedFileNameStem( m ) ;
-
-		return m.mid( 0,150 ) ;
-	}else{
-		auto rest = output.mid( s ).trimmed() ;
-
-		auto m     = utility::local::failedFileName( output ) ;
-		auto title = utility::local::editedFileNameStem( m ) ;
-
-		decltype( rest.size() ) titleSize ;
-
-		if( utility::platformisFlatPak() ){
-
-			titleSize = 255 - ( rest.size() + downloadFolder.size() ) ;
-		}else{
-			titleSize = 255 - rest.size() ;
-		}
-
-		return title.mid( 0,titleSize ) ;
+		return {} ;
 	}
+
+	auto title = utility::local::editedFileNameStem( m ) ;
+
+	if( title.isEmpty() ){
+
+		return {} ;
+	}
+
+	const int reserve = 32 ;
+
+	int maxLen = 255 - reserve ;
+
+	if( utility::platformIsWindows() || utility::platformisFlatPak() ){
+
+		const int pathLimit = utility::platformIsWindows() ? 259 : 255 ;
+
+		maxLen = pathLimit - static_cast< int >( downloadFolder.size() ) - 1 - reserve ;
+	}
+
+	if( maxLen < 16 ){
+
+		maxLen = 16 ;
+	}
+
+	if( title.size() <= maxLen ){
+
+		maxLen = title.size() / 2 ;
+	}
+
+	if( maxLen <= 0 ){
+
+		return {} ;
+	}
+
+	auto truncated = title.left( maxLen ).trimmed() ;
+
+	if( truncated.isEmpty() || truncated.size() >= title.size() ){
+
+		return {} ;
+	}
+
+	return truncated ;
 }
 
 QString utility::shortFileNameTemplate( const QString& name )
@@ -908,16 +934,24 @@ bool utility::Terminator::terminate( QProcess& exe )
 		class meaw
 		{
 		public:
-			meaw( QProcess& exe ) : m_exe( exe )
+			meaw( QProcess& exe ) :
+				m_exe( &exe ),
+				m_pid( exe.processId() )
 			{
 			}
 			void bg()
 			{
-				this->terminate( QString::number( m_exe.processId() ) ) ;
+				if( m_pid > 0 ){
+
+					this->terminate( QString::number( m_pid ) ) ;
+				}
 			}
 			void fg()
 			{
-				m_exe.terminate() ;
+				if( m_exe ){
+
+					m_exe->terminate() ;
+				}
 			}
 		private:
 			void terminate( const QString& id )
@@ -947,7 +981,8 @@ bool utility::Terminator::terminate( QProcess& exe )
 					}
 				}
 			}
-			QProcess& m_exe ;
+			QPointer< QProcess > m_exe ;
+			qint64 m_pid ;
 		} ;
 
 		utils::qthread::run( meaw( exe ) ) ;
@@ -1130,7 +1165,7 @@ void utility::openDownloadFolderPath( const QString& url )
 
 		QProcess::startDetached( "explorer.exe",{ QDir::toNativeSeparators( url ) } ) ;
 	}else{
-		QDesktopServices::openUrl( url ) ;
+		QDesktopServices::openUrl( QUrl::fromLocalFile( url ) ) ;
 	}
 }
 
@@ -1516,8 +1551,12 @@ void utility::addJsonCmd::add( const utility::addJsonCmd::entry& e )
 
 QString utility::fromSecsSinceEpoch( qint64 s )
 {
-	std::time_t epoch = static_cast< std::time_t >( s ) ;
-	return QString( std::asctime( std::gmtime( &epoch ) ) ).trimmed() ;
+#if QT_VERSION >= QT_VERSION_CHECK( 6,5,0 )
+	auto dt = QDateTime::fromSecsSinceEpoch( s,QTimeZone::utc() ) ;
+#else
+	auto dt = QDateTime::fromSecsSinceEpoch( s,Qt::UTC ) ;
+#endif
+	return dt.isValid() ? dt.toString() : QString() ;
 }
 
 utility::downLoadOptions utility::setDownloadOptions( const engines::engine& engine,
@@ -1652,7 +1691,10 @@ bool utility::startedUpdatedVersion( settings& s,const utility::cliArguments& ca
 			utility::markFolderForDeletion( update )  ;
 		}
 
-		dir.rename( update_new,update ) ;
+		if( !QFile::exists( update ) ){
+
+			dir.rename( update_new,update ) ;
+		}
 	}
 
 	QString exePath = update + "/media-downloader.exe" ;
@@ -2689,22 +2731,25 @@ QByteArray utility::CPU::getCPUNatively()
 
 void utility::setCookieOption( QStringList& opts,settings& s,const engines::engine& engine )
 {
-	const auto& ca = engine.cookieArgument() ;
-	const auto& cv = s.cookieBrowserName( engine.name() ) ;
+	if( s.cookieSourceSetToBrowerName() ){
 
-	if( !ca.isEmpty() && !cv.isEmpty() ){
+		const auto& ca = engine.cookieArgument() ;
+		const auto& cv = s.cookieBrowserName( engine.name() ) ;
 
-		opts.append( ca ) ;
-		opts.append( cv ) ;
-	}
+		if( !ca.isEmpty() && !cv.isEmpty() ){
 
-	auto cookieFile = s.cookieBrowserTextFilePath( engine.name() ) ;
-	const auto& caa = engine.cookieTextFileArgument() ;
+			opts.append( ca ) ;
+			opts.append( cv ) ;
+		}
+	}else{
+		auto cookieFile = s.cookieBrowserTextFilePath( engine.name() ) ;
+		const auto& caa = engine.cookieTextFileArgument() ;
 
-	if( !cookieFile.isEmpty() && !caa.isEmpty() ){
+		if( !cookieFile.isEmpty() && !caa.isEmpty() ){
 
-		opts.append( caa ) ;
-		opts.append( cookieFile ) ;
+			opts.append( caa ) ;
+			opts.append( cookieFile ) ;
+		}
 	}
 }
 
