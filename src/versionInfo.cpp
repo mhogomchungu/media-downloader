@@ -139,7 +139,7 @@ namespace VersionInfo
 
 				if( m.size() > 2 ){
 
-					return m[ 2 ].replace( "\"","" ) ;
+					return m[ 2 ].replace( "\"","" ).trimmed() ;
 				}
 			}
 		}
@@ -204,6 +204,11 @@ void versionInfo::ckMDUpdate( versionInfo::printVinfo vInfo,
 		auto obj = e.toObject() ;
 
 		auto lvs = obj.value( "tag_name" ).toString() ;
+
+		if( lvs.startsWith( QLatin1Char( 'v' ) ) ){
+
+			lvs.remove( 0,1 ) ;
+		}
 
 		if( lvs == "0.0.0" ){
 
@@ -575,12 +580,12 @@ void versionInfo::updateVersion( versionInfo::pVInfo& pvInfo,
 			if( d && d.size() > 1 ){
 
 				auto foundVersion = d.takeLast() ;
-				auto engineName = d.takeLast() ;
+				auto foundEngineName = d.takeLast() ;
 
 				auto bar = "[media-downloader] " + utility::barLine() ;
 
 				s.add( id,bar ) ;
-				s.add( id,engineName ) ;
+				s.add( id,foundEngineName ) ;
 				s.add( id,foundVersion ) ;
 				s.add( id,"[media-downloader] " + mm.toUtf8() ) ;
 				s.add( id,bar ) ;
