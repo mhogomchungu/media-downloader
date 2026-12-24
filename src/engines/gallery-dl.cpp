@@ -296,7 +296,12 @@ public:
 
 		if( m_url.isEmpty() ){
 
-			m_url = m_wurl + "/" + m_fileName ;
+			if( m_wurl.endsWith( '/' ) ){
+
+				m_url = m_wurl + m_fileName ;
+			}else{
+				m_url = m_wurl + "/" + m_fileName ;
+			}
 		}
 
 		QJsonObject obj ;
@@ -352,6 +357,9 @@ public:
 
 				this->setUrls( s.value( "variants" ).toArray() ) ;
 			}
+		}else if( imageList.isArray() ){
+
+			this->setUrls( imageList.toArray() ) ;
 		}else{
 			this->setUrls( imageList.toVariant().toMap() ) ;
 		}
@@ -402,7 +410,7 @@ private:
 	{
 		auto m = m_obj.value( arg ) ;
 
-		if( m.isUndefined() ){
+		if( m.isUndefined() || m.isNull() || ( m.isString() && m.toString().isEmpty() ) ){
 
 			return this->getValue( std::forward< Args >( args ) ... ) ;
 		}else{
@@ -539,6 +547,8 @@ void gallery_dl::updateDownLoadCmdOptions( const engines::engine::baseEngine::up
 					   bool s,
 					   const QStringList& extraOpts )
 {
+	engines::engine::baseEngine::updateDownLoadCmdOptions( opts,s,extraOpts ) ;
+
 	auto _not_contains = []( const engines::engine::baseEngine::updateOpts& opts,const char * e ){
 
 		for( const auto& it : util::asConst( opts.ourOptions ) ){
@@ -554,9 +564,9 @@ void gallery_dl::updateDownLoadCmdOptions( const engines::engine::baseEngine::up
 
 	if( _not_contains( opts,"-D" ) && _not_contains( opts,"-d" ) ){
 
-		const auto& s = engines::engine::baseEngine::Settings().downloadFolder() ;
+		const auto& df = engines::engine::baseEngine::Settings().downloadFolder() ;
 
-		opts.ourOptions.prepend( s + "/gallery-dl" ) ;
+		opts.ourOptions.prepend( df + "/gallery-dl" ) ;
 		opts.ourOptions.prepend( "-d" ) ;
 	}
 
@@ -567,8 +577,6 @@ void gallery_dl::updateDownLoadCmdOptions( const engines::engine::baseEngine::up
 
 	opts.ourOptions.prepend( "output.mode=terminal" ) ;
 	opts.ourOptions.prepend( "-o" ) ;
-
-	engines::engine::baseEngine::updateDownLoadCmdOptions( opts,s,extraOpts ) ;
 }
 
 QString gallery_dl::updateTextOnCompleteDownlod( const QString& uiText,
@@ -591,6 +599,11 @@ QString gallery_dl::updateTextOnCompleteDownlod( const QString& uiText,
 	}else if( f.cancelled() ){
 
 		return engines::engine::baseEngine::updateTextOnCompleteDownlod( bkText,dopts,tabName,f ) ;
+
+	}else if( uiText.contains( "Unsupported URL" ) ){
+
+		auto m = engines::engine::baseEngine::errors::notSupportedUrl ;
+		return engines::engine::baseEngine::errorString( f,m,bkText ) ;
 
 	}else if( uiText.contains( "Name or service not known" ) ){
 
@@ -622,7 +635,7 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 
 		if( m.contains( "Unsupported URL" ) ){
 
-			m_tmp = "Name or service not known" ;
+			m_tmp = "Unsupported URL" ;
 
 		}else if( m.contains( "Temporary failure in name resolution" ) ){
 
@@ -661,6 +674,11 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 					break ;
 				}
 			}
+
+			while( m_dir.endsWith( '/' ) ){
+
+				m_dir.chop( 1 ) ;
+			}
 		}
 	}
 
@@ -668,7 +686,11 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 
 		auto u = QDir::fromNativeSeparators( e.data() ) ;
 
+#ifdef Q_OS_WIN
+		auto n = m_dir.isEmpty() ? -1 : u.indexOf( QString::fromUtf8( m_dir ),0,Qt::CaseInsensitive ) ;
+#else
 		auto n = m_dir.isEmpty() ? -1 : u.indexOf( m_dir ) ;
+#endif
 
 		if( n != -1 ){
 

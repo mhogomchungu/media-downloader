@@ -121,7 +121,7 @@ bool deno::foundNetworkUrl( const QString& s )
 
 		return false ;
 	}else{
-		return s.contains( e ) ;
+		return s == e ;
 	}
 }
 
@@ -146,7 +146,7 @@ QString deno::urlFileName( const QString& )
 			return "deno-x86_64-pc-windows-msvc.zip" ;
 		}
 
-	}else if( utility::platformIsLinux() || utility::platformisFlatPak() ){
+	}else if( utility::platformIsLinux() ){
 
 		if( cpu.x86_64() ){
 

@@ -32,14 +32,20 @@
 
 static QString appPath()
 {
-	auto s = QStandardPaths::standardLocations( QStandardPaths::AppDataLocation ) ;
+	auto m = qEnvironmentVariable( "MediaDownloaderAppDataPath" ) ;
+
+	if( !m.isEmpty() && QDir().mkpath( m ) ){
+
+		return m ;
+	}
+
+	auto s = QStandardPaths::standardLocations( QStandardPaths::GenericDataLocation ) ;
 
 	if( s.isEmpty() ){
 
-		//?????
-		return "" ;
+		return QDir::homePath() + "/.local/share/media-downloader" ;
 	}else{
-		return s.first() + "/media-downloader/" ;
+		return s.first() + "/media-downloader" ;
 	}
 }
 
@@ -55,23 +61,20 @@ static QString tmpPath( const QString& basePath )
 
 int main( int argc,char * argv[] )
 {
-	auto basePath = appPath() ;
-
 	QCoreApplication app( argc,argv ) ;
+	const auto basePath = QDir( appPath() ).absolutePath() ;
+	const auto args = app.arguments().mid( 1 ) ;
+	const auto tmp = tmpPath( basePath ) ;
 
-	Q_UNUSED( app )
+	if( !QDir().mkpath( tmp ) ){
 
-	QStringList args ;
-
-	for( int i = 1 ; i < argc ; i++ ){
-
-		args.append( argv[ i ] ) ;
+		std::cerr << "Failed to create working directory " << tmp.toStdString() << '\n' ;
+		return 1 ;
 	}
-
-	QDir::setCurrent( tmpPath( basePath ) ) ;
 
 	QProcess deno ;
 
+	deno.setWorkingDirectory( tmp ) ;
 	deno.setProcessChannelMode( QProcess::ForwardedChannels ) ;
 	deno.setInputChannelMode( QProcess::ForwardedInputChannel ) ;
 
@@ -83,7 +86,11 @@ int main( int argc,char * argv[] )
 		return 1 ;
 	}
 
-	deno.waitForFinished( -1 ) ;
+	if( !deno.waitForFinished( -1 ) && deno.state() != QProcess::NotRunning ){
+
+		std::cerr << deno.errorString().toStdString() << '\n' ;
+		return 1 ;
+	}
 
 	return deno.exitStatus() == QProcess::NormalExit ? deno.exitCode() : 1 ;
 }

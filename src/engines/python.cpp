@@ -88,7 +88,14 @@ python::renameArchiveFolder( const QString& archivePath,const QString& binPath )
 {
 	auto m = python::archiveExtension() ;
 
-	auto oldPath = binPath + "/" + QFileInfo( archivePath ).fileName().replace( m,"" ) ;
+	auto fileName = QFileInfo( archivePath ).fileName() ;
+
+	if( fileName.endsWith( m ) ){
+
+		fileName.chop( m.size() ) ;
+	}
+
+	auto oldPath = binPath + "/" + fileName ;
 	auto newPath = binPath + "/" + python::folderName() ;
 
 	QString s ;

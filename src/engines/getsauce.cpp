@@ -536,16 +536,9 @@ public:
 	{
 		auto data = args.data.toLine( m_id ) + args.outPut ;
 
-		auto m = data.indexOf( this->marker() ) ;
-
-		if( m != -1 ){
-
-			return this->formatOutput( args,data,m ) ;
-		}else{
-			return { args.outPut,m_engine,m_callables } ;
-		}
+		return this->formatOutput( args,data ) ;
 	}
-	Output::result formatOutput( const Output::args& args,const QByteArray& allData,int ) const
+	Output::result formatOutput( const Output::args& args,const QByteArray& allData ) const
 	{
 		auto mm = allData.lastIndexOf( "Merging into " ) ;
 
@@ -622,7 +615,12 @@ private:
 
 				const auto data = allData.mid( mm + start.size() ) ;
 
-				mm = data.indexOf( " ..." ) ;
+				mm = data.lastIndexOf( " ... " ) ;
+
+				if( mm == -1 ){
+
+					mm = data.lastIndexOf( " ..." ) ;
+				}
 
 				if( mm != -1 ){
 
@@ -645,7 +643,7 @@ private:
 		}
 		QByteArray getEntry( const QByteArray& start,const QByteArray& s ) const
 		{
-			std::array< const char *,5 > markers{ "Type:","Quality:","Parts:","Size:","#" } ;
+			std::array< const char *,6 > markers{ "Type:","Quality:","Parts:","Size:","#","\n" } ;
 
 			auto m = s.indexOf( start ) ;
 
@@ -653,14 +651,22 @@ private:
 
 				auto e = s.mid( m + start.size() ) ;
 
+				auto end = m ;
+				end = -1 ;
+
 				for( const auto it : markers ){
 
-					m = e.indexOf( it ) ;
+					auto idx = e.indexOf( it ) ;
 
-					if( m != -1 ){
+					if( idx != -1 && ( end == -1 || idx < end ) ){
 
-						return e.mid( 0,m ).trimmed() ;
+						end = idx ;
 					}
+				}
+
+				if( end != -1 ){
+
+					return e.mid( 0,end ).trimmed() ;
 				}
 			}
 
@@ -675,39 +681,48 @@ private:
 			      const urlInfo& info,
 			      const Output::args& args ) const
 	{
-		auto mm = data.indexOf( "..." ) ;
+		auto mm = data.lastIndexOf( " ... " ) ;
+		int markerLen = 5 ;
+
+		if( mm == -1 ){
+
+			mm = data.lastIndexOf( "..." ) ;
+			markerLen = 3 ;
+		}
 
 		if( mm == -1 ){
 
 			return { args.outPut,m_engine,m_callables } ;
 		}
 
-		auto percentage = data.mid( mm + 3 ) ;
+		const auto tail = data.mid( mm + markerLen ) ;
 
-		mm = percentage.indexOf( "%" ) ;
+		mm = tail.indexOf( '%' ) ;
 
-		if( mm != -1 ){
-
-			percentage = percentage.mid( 0,mm + 1 ).trimmed() ;
-		}else{
-			percentage = "0%" ;
-		}
+		QByteArray percentage = mm != -1 ? tail.mid( 0,mm + 1 ).trimmed() : QByteArray( "0%" ) ;
 
 		QByteArray speedAndETA ;
 
-		mm = data.indexOf( "(" ) ;
+		mm = tail.indexOf( '(' ) ;
 
 		if( mm != -1 ){
 
-			auto a = data.mid( mm ) ;
+			auto a = tail.mid( mm ) ;
 
-			mm = a.indexOf( "]" ) ;
+			auto etaEnd = a.indexOf( ']' ) ;
 
-			if( mm != -1 ){
+			if( etaEnd != -1 ){
 
-				speedAndETA = a.mid( 0,mm + 1 ) ;
+				speedAndETA = a.mid( 0,etaEnd + 1 ).trimmed() ;
 			}else{
-				speedAndETA = "(0 kB/s) [00:00]" ;
+				auto speedEnd = a.indexOf( ')' ) ;
+
+				if( speedEnd != -1 ){
+
+					speedAndETA = a.mid( 0,speedEnd + 1 ).trimmed() ;
+				}else{
+					speedAndETA = "(0 kB/s) [00:00]" ;
+				}
 			}
 		}else{
 			speedAndETA = "(0 kB/s) [00:00]" ;
@@ -740,10 +755,6 @@ private:
 		}
 
 		return { m_tmp,m_engine,m_callables } ;
-	}
-	QByteArray marker() const
-	{
-		return "download with: " ;
 	}
 	const engines::engine& m_engine ;
 	mutable QByteArray m_tmp ;
@@ -786,19 +797,13 @@ std::vector<engines::engine::baseEngine::mediaInfo> getsauce::mediaProperties( L
 
 		QJsonArray arr ;
 
-		QString id ;
+		for( auto it = streams.begin() ; it != streams.end() ; it++ ){
 
-		for( int i = 0 ; ; i++ ){
+			auto oo = it.value().toObject() ;
 
-			id = QString::number( i ) ;
+			if( !oo.isEmpty() ){
 
-			auto oo = streams.value( id ).toObject() ;
-
-			if( oo.isEmpty() ){
-
-				break ;
-			}else{
-				oo.insert( "id",id ) ;
+				oo.insert( "id",it.key() ) ;
 				oo.insert( "site",site ) ;
 				oo.insert( "main_title",title ) ;
 				oo.insert( "main_type",type ) ;
@@ -846,10 +851,10 @@ std::vector<engines::engine::baseEngine::mediaInfo> getsauce::mediaProperties( L
 
 		int count = 0 ;
 
-		for( const auto it : parts ){
+		for( const auto& xt : parts ){
 
 			count++ ;
-			urls.append( it.toObject().value( "url" ).toString() ) ;
+			urls.append( xt.toObject().value( "url" ).toString() ) ;
 		}
 
 		if( parts.size() == 1 && extension.isEmpty() ){
@@ -1015,15 +1020,15 @@ const QByteArray& getsauce::getsauce_dlFilter::operator()( Logger::Data& e )
 
 			return m_tmp ;
 		}else{
-			const auto& m = e.lastText() ;
+			const auto& txt = e.lastText() ;
 
-			if( m.startsWith( "Elapsed Time: " ) ){
+			if( txt.startsWith( "Elapsed Time: " ) ){
 
-				m_tmp = m_banner + "\n" + m ;
+				m_tmp = m_banner + "\n" + txt ;
 
 				return m_tmp ;
 			}else{
-				return m ;
+				return txt ;
 			}
 		}
 	}else{

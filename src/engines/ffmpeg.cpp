@@ -43,9 +43,7 @@ bool ffmpeg::wrongFolderVersion( const QString& s )
 {
 	if( s.startsWith( "ffmpeg" ) ){
 
-		auto m = s + ".zip" ;
-
-		return !utils::misc::containsAny( m,ffmpeg::m_modernWindows,ffmpeg::m_win7,ffmpeg::m_other ) ;
+		return s + ffmpeg::archiveExtension() != ffmpeg::fileName() ;
 	}else{
 		return false ;
 	}
