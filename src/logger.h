@@ -288,15 +288,15 @@ public:
 			class ByteArray
 			{
 			public:
-				ByteArray( const QByteArray& s ) : m_array( &s )
+				ByteArray( const QByteArray& s ) : m_array( s )
 				{
 				}
 				const QByteArray& data() const
 				{
-					return *m_array ;
+					return m_array ;
 				}
 			private:
-				const QByteArray * m_array ;
+				QByteArray m_array ;
 			} ;
 
 			std::vector< ByteArray > m_array ;
@@ -595,10 +595,9 @@ public:
 
 							iter->replace( filter.text() ) ;
 						}else{
-							this->manageLogSize( ee ) ;
-
 							if( !filter.skip( filter.text() ) ){
 
+								this->manageLogSize( ee ) ;
 								ee.emplace_back( filter.text() ) ;
 							}
 						}
@@ -611,6 +610,11 @@ public:
 			if( !filter.skip( filter.text() ) ){
 
 				m_processOutputs.emplace_back( filter.id(),filter.text() ) ;
+
+				if( this->doneDownloadingText( filter.text() ) ){
+
+					m_processOutputs.back().setDoneDownloading() ;
+				}
 			}
 		}
 		std::list< Logger::Data::processOutput > m_processOutputs ;

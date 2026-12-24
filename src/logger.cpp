@@ -67,11 +67,12 @@ void Logger::clear()
 	if( m_id == -1 ){
 
 		m_processOutPuts.clear() ;
+		m_textEdit.clear() ;
 	}else{
 		m_processOutPuts.clear( m_id ) ;
+		this->update() ;
 	}
 
-	m_textEdit.clear() ;
 	m_logWindow.clear() ;
 }
 
@@ -241,9 +242,9 @@ QByteArray Logger::Data::debugOutPut() const
 
 			s += "\n<EMPTY>" ;
 		}else{
-			for( const auto& it : ee ){
+			for( const auto& xt : ee ){
 
-				s += "\n" + it.text() + "\n----------" ;
+				s += "\n" + xt.text() + "\n----------" ;
 			}
 		}
 
@@ -316,11 +317,11 @@ bool Logger::Data::processOutput::extraLogs::operator()( const Logger::Data::pro
 {
 	const auto& s = e.entries() ;
 
-	if( s.size() ){
+	if( s.empty() ){
 
-		return !s[ 0 ].text().startsWith( "[media-downloader] cmd: " ) ;
+		return true ;
 	}else{
-		return false ;
+		return !s[ 0 ].text().startsWith( "[media-downloader] cmd: " ) ;
 	}
 }
 
@@ -370,6 +371,11 @@ QString Logger::locale::locale::formattedDataSize( qint64 s ) const
 #if QT_VERSION >= QT_VERSION_CHECK( 5,14,0 )
 	return m_locale.formattedDataSize( s ) ;
 #else
+	if( s == 0 ){
+
+		return "0 B" ;
+	}
+
 	std::array< const char *,7 > sizes = { "EiB", "PiB", "TiB", "GiB", "MiB", "KiB", "B" } ;
 
 	qint64  multiplier = 1024ULL * 1024ULL * 1024ULL * 1024ULL * 1024ULL * 1024ULL ;

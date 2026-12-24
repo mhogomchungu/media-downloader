@@ -25,6 +25,8 @@
 #include "logger.h"
 #include "context.hpp"
 
+#include <functional>
+
 logWindow::logWindow( QWidget * parent,settings& s,Logger& logger ) :
 	QWidget( parent ),
 	m_ui( new Ui::logWindow ),
@@ -161,15 +163,30 @@ bool logWindow::eventFilter( QObject * obj,QEvent * event )
 	class meaw
 	{
 	public:
-		meaw( Logger& parent ) : m_logger( parent )
+		meaw( Logger& parent,QPlainTextEdit * edit,bool showHistory ) :
+			m_logger( parent ),m_edit( edit ),m_showHistory( showHistory )
 		{
 		}
 		bool hasHistory()
 		{
 			return false ;
 		}
-		auto clear()
+		std::function< void() > clear()
 		{
+			if( m_showHistory ){
+
+				Logger * logger = &m_logger ;
+				QPlainTextEdit * edit = m_edit ;
+
+				return [ logger,edit ](){
+
+					if( logger->clearDownloadHistory() ){
+
+						edit->clear() ;
+					}
+				} ;
+			}
+
 			return m_logger.clearFunction() ;
 		}
 		auto showDownloadHistory()
@@ -178,9 +195,11 @@ bool logWindow::eventFilter( QObject * obj,QEvent * event )
 		}
 	private:
 		Logger& m_logger ;
+		QPlainTextEdit * m_edit ;
+		bool m_showHistory ;
 	} ;
 
-	return utility::showContextMenuLogWidget( obj,event,m_ui->plainTextEdit,meaw( m_logger ) ) ;
+	return utility::showContextMenuLogWidget( obj,event,m_ui->plainTextEdit,meaw( m_logger,m_ui->plainTextEdit,m_showDownloadHistory ) ) ;
 }
 
 void logWindow::closeEvent( QCloseEvent * e )
