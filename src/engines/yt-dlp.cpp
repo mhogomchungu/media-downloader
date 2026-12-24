@@ -32,6 +32,46 @@
 
 #include "aria2c.h"
 
+#include <algorithm>
+#include <mutex>
+#include <unordered_map>
+
+namespace
+{
+struct ytDlpFilterCursorTable
+{
+	std::mutex mutex ;
+	std::unordered_map< const yt_dlp::yt_dlplFilter *,size_t > cursors ;
+} ;
+
+ytDlpFilterCursorTable& ytDlpFilterCursors()
+{
+	static ytDlpFilterCursorTable table ;
+	return table ;
+}
+
+size_t getYtDlpFilterCursor( const yt_dlp::yt_dlplFilter * filter )
+{
+	auto& t = ytDlpFilterCursors() ;
+	std::lock_guard< std::mutex > lock( t.mutex ) ;
+	return t.cursors[ filter ] ;
+}
+
+void setYtDlpFilterCursor( const yt_dlp::yt_dlplFilter * filter,size_t index )
+{
+	auto& t = ytDlpFilterCursors() ;
+	std::lock_guard< std::mutex > lock( t.mutex ) ;
+	t.cursors[ filter ] = index ;
+}
+
+void eraseYtDlpFilterCursor( const yt_dlp::yt_dlplFilter * filter )
+{
+	auto& t = ytDlpFilterCursors() ;
+	std::lock_guard< std::mutex > lock( t.mutex ) ;
+	t.cursors.erase( filter ) ;
+}
+}
+
 const char * yt_dlp::testYtDlpMetadata()
 {
 	return R"R(Testing MetaData)R" ;
@@ -249,7 +289,9 @@ void yt_dlp::checkIfBinaryExist( const QString& runTimeBinPath,const QString& th
 
 			if( !QFile::exists( destPath ) ){
 
-				auto srcPath = thirdPartyBinPath + "/ytdlp/" + yt_dlp::Windows32BitBinaryName() ;
+				auto src64 = thirdPartyBinPath + "/ytdlp/" + yt_dlp::Windows64BitBinaryName() ;
+				auto src32 = thirdPartyBinPath + "/ytdlp/" + yt_dlp::Windows32BitBinaryName() ;
+				auto srcPath = ( !utility::CPU().x86_32() && QFile::exists( src64 ) ) ? src64 : src32 ;
 
 				utility::copyFile( srcPath,destPath ) ;
 			}
@@ -765,32 +807,40 @@ private:
 
 			progress += ", ETA NA" ;
 		}else{
-			progress += ", ETA " + locale.secondsToString( outPut.ETA().toInt() ) ;
+			progress += ", ETA " + locale.secondsToString( qRound( outPut.ETA().toDouble() ) ) ;
 		}
 
 		return progress.toUtf8() ;
 	}
 	double toSeconds( const QByteArray& s ) const
 	{
-		if( s.isEmpty() ){
+		auto trimmed = s.trimmed() ;
+
+		if( trimmed.isEmpty() ){
 
 			return 0 ;
+		}
+
+		bool negative = trimmed.startsWith( '-' ) ;
+
+		if( negative ){
+
+			trimmed.remove( 0,1 ) ;
+		}
+
+		auto mm = util::split( trimmed,':' ) ;
+
+		if( mm.size() > 2 ){
+
+			auto h  = mm[ 0 ].toDouble() ;
+			auto m  = mm[ 1 ].toDouble() ;
+			auto ss = mm[ 2 ].toDouble() ;
+
+			auto total = ss + m * 60 + h * 60 * 60 ;
+
+			return negative ? -total : total ;
 		}else{
-			auto mm = util::split( s,':' ) ;
-
-			if( mm.size() > 2 ){
-
-				auto h  = mm[ 0 ].toDouble() ;
-				auto m  = mm[ 1 ].toDouble() ;
-				auto ss = mm[ 2 ].toDouble() ;
-
-				ss += m * 60 ;
-				ss += h * 60 * 60 ;
-
-				return ss ;
-			}else{
-				return 0 ;
-			}
+			return 0 ;
 		}
 	}
 	QByteArray duration( const QByteArray& e ) const
@@ -844,7 +894,40 @@ private:
 	}
 	qint64 size( QByteArray e ) const
 	{
-		return e.replace( "kB","" ).toLongLong() * 1024 ;
+		e = e.trimmed() ;
+
+		if( e.endsWith( "KiB" ) ){
+
+			e.chop( 3 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1024 ) ;
+
+		}else if( e.endsWith( "kB" ) || e.endsWith( "KB" ) ){
+
+			e.chop( 2 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1000 ) ;
+
+		}else if( e.endsWith( "MiB" ) ){
+
+			e.chop( 3 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1024 * 1024 ) ;
+
+		}else if( e.endsWith( "MB" ) ){
+
+			e.chop( 2 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1000 * 1000 ) ;
+
+		}else if( e.endsWith( "GiB" ) ){
+
+			e.chop( 3 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1024 * 1024 * 1024 ) ;
+
+		}else if( e.endsWith( "B" ) ){
+
+			e.chop( 1 ) ;
+			return static_cast< qint64 >( e.toDouble() ) ;
+		}else{
+			return e.toLongLong() ;
+		}
 	}
 	QByteArray outPutFfmpeg( const filterOutPut::args& args ) const
 	{
@@ -859,22 +942,21 @@ private:
 			return args.data.lastText() ;
 		}
 
-		QByteArray totalTimeString ;
-
 		s.forEach( [ & ]( int,const QByteArray& e ){
 
 			auto d = this->duration( e ) ;
 
-			if( d.isEmpty() ){
+			if( !d.isEmpty() ){
 
-				return false ;
-			}else{
-				totalTime = this->toSeconds( d ) ;
+				auto secs = this->toSeconds( d ) ;
 
-				totalTimeString = std::move( d ) ;
+				if( secs > totalTime ){
 
-				return true ;
+					totalTime = secs ;
+				}
 			}
+
+			return false ;
 		} ) ;
 
 		auto m = util::split( data,' ' ) ;
@@ -891,7 +973,7 @@ private:
 
 		auto currentSize = this->size( size.toUtf8() ) ;
 
-		if( currentTime == 0 || totalTime == 0 || currentSize == 0 || size == "NA" ){
+		if( currentTime <= 0 || totalTime <= 0 || currentSize <= 0 || size == "NA" ){
 
 			auto frame   = this->getOption( m,"frame=" ) ;
 			auto fps     = this->getOption( m,"fps=" ) ;
@@ -902,9 +984,9 @@ private:
 
 			return result.arg( frame,fps,size,bitrate,speed ).toUtf8() ;
 		}else{
-			auto r = currentTime * 100 / totalTime ;
+			auto r = std::min( 100.0,currentTime * 100 / totalTime ) ;
 
-			auto totalSize = totalTime * currentSize / currentTime ;
+			auto totalSize = static_cast< qint64 >( totalTime * currentSize / currentTime ) ;
 
 			auto totalSizeString = locale.formattedDataSize( totalSize ) ;
 			auto currentSizeString = locale.formattedDataSize( currentSize ) ;
@@ -956,16 +1038,19 @@ public:
 
 		auto dd = obj.value( "intDuration" ) ;
 
-		if( dd.isUndefined() ){
+		if( dd.isUndefined() || dd.isNull() ){
 
 			dd = obj.value( "duration" ) ;
 		}
 
-		if( dd.isDouble() ){
+		if( !dd.isUndefined() && !dd.isNull() ){
 
-			m_duration = QString::number( static_cast< int >( dd.toDouble() ) ) ;
-		}else{
-			m_duration = QString::number( dd.toInt() ) ;
+			if( dd.isDouble() ){
+
+				m_duration = QString::number( static_cast< int >( dd.toDouble() ) ) ;
+			}else{
+				m_duration = QString::number( dd.toInt() ) ;
+			}
 		}
 
 		for( const auto it : array ){
@@ -1029,7 +1114,12 @@ public:
 
 					}else if( m.contains( "p" ) ){
 
-						m_height = util::split( m,"p" )[ 0 ].toInt() ;
+						auto parts = util::split( m,"p" ) ;
+
+						if( !parts.isEmpty() ){
+
+							m_height = parts[ 0 ].toInt() ;
+						}
 					}
 				}
 				int height() const
@@ -1054,7 +1144,12 @@ public:
 
 				if( !m.isEmpty() ){
 
-					m = util::split( m,"\n" )[ 0 ] ;
+					auto lines = util::split( m,"\n" ) ;
+
+					if( !lines.isEmpty() ){
+
+						m = lines[ 0 ] ;
+					}
 				}
 
 				return m ;
@@ -1150,8 +1245,8 @@ private:
 
 		if( ext != "mhtml" ){
 
-			bool hasVideo = vcodec != "none" ;
-			bool hasAudio = acodec != "none" ;
+			bool hasVideo = !vcodec.isEmpty() && vcodec != "none" ;
+			bool hasAudio = !acodec.isEmpty() && acodec != "none" ;
 
 			if( hasVideo && hasAudio ){
 
@@ -1428,7 +1523,7 @@ QString yt_dlp::updateTextOnCompleteDownlod( const QString& uiText,
 
 		return functions::errorString( f,functions::errors::notSupportedUrl,bkText ) ;
 
-	}else if( uiText.contains( "ERROR: " ) && uiText.contains( "Sign in to confirm you’re not a bot" ) ){
+	}else if( uiText.contains( "ERROR: " ) && ( uiText.contains( "Sign in to confirm you’re not a bot" ) || uiText.contains( "Sign in to confirm you're not a bot" ) ) ){
 
 		return functions::errorString( f,functions::errors::logInRequired,bkText ) ;
 
@@ -1506,6 +1601,8 @@ void yt_dlp::updateDownLoadCmdOptions( const engines::engine::baseEngine::update
 		s.ourOptions.append( settings.downloadFolder() ) ;
 	}
 
+	engines::engine::baseEngine::updateDownLoadCmdOptions( s,e,extraOpts ) ;
+
 	QStringList mm ;
 
 	for( int m = s.ourOptions.size() - 1 ; m > -1 ; m-- ){
@@ -1514,21 +1611,21 @@ void yt_dlp::updateDownLoadCmdOptions( const engines::engine::baseEngine::update
 
 			if( m + 1 < s.ourOptions.size() ){
 
-				auto& e = s.ourOptions[ m + 1 ] ;
+				const auto& outOpt = s.ourOptions[ m + 1 ] ;
 
 				auto w = s.uiIndex.toString( true,s.ourOptions ) ;
 				auto ww = s.uiIndex.toString( false,s.ourOptions ) ;
 
-				this->parseMetadata( mm,e,"%(autonumber)s",ww ) ;
-				this->parseMetadata( mm,e,"%(playlist_index)s",w ) ;
-				this->parseMetadata( mm,e,"%(playlist_autonumber)s",w ) ;
-				this->parseMetadata( mm,e,"%(playlist_id)s",s.playlist_id ) ;
-				this->parseMetadata( mm,e,"%(playlist_title)s",s.playlist_title ) ;
-				this->parseMetadata( mm,e,"%(playlist)s",s.playlist ) ;
-				this->parseMetadata( mm,e,"%(playlist_count)s",s.playlist_count ) ;
-				this->parseMetadata( mm,e,"%(playlist_uploader)s",s.playlist_uploader ) ;
-				this->parseMetadata( mm,e,"%(playlist_uploader_id)s",s.playlist_uploader_id ) ;
-				this->parseMetadata( mm,e,"%(n_entries)s",s.uiIndex.total() ) ;
+				this->parseMetadata( mm,outOpt,"%(autonumber)s",ww ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_index)s",w ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_autonumber)s",w ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_id)s",s.playlist_id ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_title)s",s.playlist_title ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist)s",s.playlist ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_count)s",s.playlist_count ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_uploader)s",s.playlist_uploader ) ;
+				this->parseMetadata( mm,outOpt,"%(playlist_uploader_id)s",s.playlist_uploader_id ) ;
+				this->parseMetadata( mm,outOpt,"%(n_entries)s",s.uiIndex.total() ) ;
 			}
 
 			break ;
@@ -1539,8 +1636,6 @@ void yt_dlp::updateDownLoadCmdOptions( const engines::engine::baseEngine::update
 
 		s.ourOptions.append( mm ) ;
 	}
-
-	engines::engine::baseEngine::updateDownLoadCmdOptions( s,e,extraOpts ) ;
 
 	if( !utils::misc::containsAny( s.ourOptions,"-f","--format","-S","--format-sort" ) ){
 
@@ -1570,7 +1665,7 @@ void yt_dlp::updateGetPlaylistCmdOptions( QStringList& e )
 void yt_dlp::updateCmdOptions( QStringList& e )
 {
 	e.append( "--output-na-placeholder" ) ;
-	e.append( "\"NA\"" ) ;
+	e.append( "NA" ) ;
 }
 
 yt_dlp::yt_dlplFilter::yt_dlplFilter( int processId,
@@ -1580,6 +1675,7 @@ yt_dlp::yt_dlplFilter::yt_dlplFilter( int processId,
 	m_engine( engine ),
 	m_parent( p )
 {
+	Q_UNUSED( m_mergeSeen )
 }
 
 const QByteArray& yt_dlp::yt_dlplFilter::operator()( Logger::Data& s )
@@ -1630,7 +1726,7 @@ const QByteArray& yt_dlp::yt_dlplFilter::operator()( Logger::Data& s )
 
 				const auto& e = it->data() ;
 
-				if( e.startsWith( "ERROR: " ) ){
+				if( e.startsWith( "ERROR: " ) || e.startsWith( "yt-dlp: error:" ) ){
 
 					m_tmp = e ;
 
@@ -1678,6 +1774,7 @@ const QByteArray& yt_dlp::yt_dlplFilter::operator()( Logger::Data& s )
 
 yt_dlp::yt_dlplFilter::~yt_dlplFilter()
 {
+	eraseYtDlpFilterCursor( this ) ;
 }
 
 QByteArray yt_dlp::yt_dlplFilter::fileName( const Logger::Data& s )
@@ -1715,9 +1812,27 @@ bool yt_dlp::yt_dlplFilter::hasNewError( const std::vector< QByteArray >& errors
 
 const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteArrayList& data,bool checkErrors )
 {
-	for( const auto& m : data ){
+	auto lastIndex = getYtDlpFilterCursor( this ) ;
 
-		const auto& e = m.data() ;
+	if( lastIndex > data.size() ){
+
+		lastIndex = data.size() ;
+	}
+
+	struct cursorUpdater
+	{
+		const yt_dlplFilter * self ;
+		size_t& index ;
+		~cursorUpdater()
+		{
+			setYtDlpFilterCursor( self,index ) ;
+		}
+	} updater{ this,lastIndex } ;
+
+	while( lastIndex < data.size() ){
+
+		const auto& e = data[ lastIndex ] ;
+		lastIndex++ ;
 
 		if( checkErrors && ( e.startsWith( "ERROR: " ) || e.startsWith( "yt-dlp: error:" ) ) ){
 
@@ -1727,20 +1842,21 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 
 					m_errors.emplace_back( "ERROR: Sign in to confirm your age" ) ;
 
-				}else if( e.contains( "Sign in to confirm you’re not a bot" ) ){
+				}else if( e.contains( "Sign in to confirm you’re not a bot" ) ||
+					  e.contains( "Sign in to confirm you're not a bot" ) ){
 
 					m_errors.emplace_back( "ERROR: Sign in to confirm you’re not a bot" ) ;
 				}else{
 					m_errors.emplace_back( e ) ;
 				}
 
-				const auto& m = m_errors.back() ;
+				const auto& err = m_errors.back() ;
 
-				m_tmp = m_engine.parseError( m ) ;
+				m_tmp = m_engine.parseError( err ) ;
 
 				if( m_tmp.isEmpty() ){
 
-					return m ;
+					return err ;
 				}else{
 					return m_tmp ;
 				}
@@ -1748,10 +1864,10 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 		}
 		if( e.startsWith( "[download] " ) && e.contains( " has already been downloaded" ) ){
 
-			auto m = e.mid( e.indexOf( " " ) + 1 ) ;
-			m.truncate( m.indexOf( " has already been downloaded" ) ) ;
+			auto fn = e.mid( e.indexOf( " " ) + 1 ) ;
+			fn.truncate( fn.indexOf( " has already been downloaded" ) ) ;
 
-			this->setFileName( m ) ;
+			this->setFileName( fn ) ;
 		}
 		if( e.contains( "] Destination: " ) ){
 
@@ -1770,7 +1886,12 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 		}
 		if( e.contains( "[VideoRemuxer] Remuxing video from" ) ){
 
-			this->setFileName( e.mid( e.indexOf( "Destination: " ) + 13 ) ) ;
+			auto idx = e.indexOf( "Destination: " ) ;
+
+			if( idx != -1 ){
+
+				this->setFileName( e.mid( idx + 13 ) ) ;
+			}
 
 			m_tmp = QObject::tr( "Remuxing video" ).toUtf8() ;
 
@@ -1781,19 +1902,17 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 
 			return m_tmp ;
 		}
-		if( !m_mergeSeen && e.contains( " Merging formats into \"" ) ){
+		if( e.contains( " Merging formats into \"" ) ){
 
-			m_mergeSeen = true ;
-
-			auto m = e.mid( e.indexOf( '"' ) + 1 ) ;
-			auto s = m.lastIndexOf( '"' ) ;
+			auto fn = e.mid( e.indexOf( '"' ) + 1 ) ;
+			auto s = fn.lastIndexOf( '"' ) ;
 
 			if( s != -1 ){
 
-				m.truncate( s ) ;
+				fn.truncate( s ) ;
 			}
 
-			this->setFileName( m ) ;
+			this->setFileName( fn ) ;
 
 			m_tmp = QObject::tr( "Merging Audio and Video Together" ).toUtf8() ;
 
@@ -1809,17 +1928,6 @@ const QByteArray& yt_dlp::yt_dlplFilter::parseOutput( const Logger::Data::QByteA
 			m_tmp = engines::engine::mediaAlreadInArchiveText().toUtf8() ;
 
 			return m_tmp ;
-		}
-		if( e.contains( "Solving JS challenges using quickjs" ) ){
-
-			if( !m_sjChallengeDisplaced ){
-
-				m_sjChallengeDisplaced = true ;
-
-				m_tmp = QObject::tr( "Solving JavaScript challenges And This May Take A While" ).toUtf8() ;
-
-				return m_tmp ;
-			}
 		}
 	}
 
