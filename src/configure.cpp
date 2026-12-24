@@ -997,7 +997,10 @@ void configure::clearStuff()
 				}
 				void operator()( const QString& e  )
 				{
-					if( e.startsWith( "markedForDeletion-" ) ){
+					auto a = "markedForDeletion-" ;
+					auto b = "update-" ;
+
+					if( utils::misc::startsWithAny( a,b ) ){
 
 						QDir( m_path + "/" + e ).removeRecursively() ;
 					}

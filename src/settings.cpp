@@ -187,7 +187,7 @@ bool settings::autoSavePlaylistOnExit()
 
 bool settings::useInternalArchiveFile()
 {
-	return this->getOption( "UseInternalArchiveFile",true ) ;
+	return this->getOption( "UseInternallyManagedArchiveFile",false ) ;
 }
 
 bool settings::saveDownloadHistory()
@@ -313,7 +313,7 @@ void settings::setCheckForUpdates( bool e )
 
 void settings::setUseInternalArchiveFile( bool e )
 {
-	m_settings.setValue( "UseInternalArchiveFile",e ) ;
+	m_settings.setValue( "UseInternallyManagedArchiveFile",e ) ;
 }
 
 int settings::networkTimeOut()
