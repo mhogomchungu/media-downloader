@@ -25,6 +25,7 @@
 #include <QtNetwork/QNetworkReply>
 
 #include <QMutex>
+#include <QPointer>
 #include <QTimer>
 
 #include <memory>
@@ -80,10 +81,10 @@ namespace utils
 				}
 				bool retry() const
 				{
-					auto error = this->error() ;
+					auto err = this->error() ;
 
-					return error == QNetworkReply::TemporaryNetworkFailureError ||
-					       error == QNetworkReply::NetworkSessionFailedError ;
+					return err == QNetworkReply::TemporaryNetworkFailureError ||
+					       err == QNetworkReply::NetworkSessionFailedError ;
 				}
 			private:
 				QNetworkReply& m_networkReply ;
@@ -165,7 +166,7 @@ namespace utils
 					m_reply( std::move( r ) ),
 					m_progress( std::move( p ) ),
 					m_mutex( m ),
-					m_networkReply( n )
+					m_networkReply( &n )
 				{
 				}
 				void result( bool timeOut )
@@ -173,10 +174,16 @@ namespace utils
 					QObject::disconnect( m_networkConn ) ;
 					QObject::disconnect( m_timerConn ) ;
 					QObject::disconnect( m_progressConn ) ;
-					QObject::disconnect( m_destroyedConn ) ;
 					m_timer.stop() ;
-					m_reply( { m_networkReply,timeOut } ) ;
-					m_progress( { true,timeOut,m_networkReply,0,0 } ) ;
+					if( !m_replyDestroyed && m_networkReply ){
+
+						m_reply( { *m_networkReply,timeOut } ) ;
+					}
+					if( !m_replyDestroyed && m_networkReply ){
+
+						m_progress( { true,timeOut,*m_networkReply,0,0 } ) ;
+					}
+					QObject::disconnect( m_destroyedConn ) ;
 				}
 				void disconnectAll()
 				{
@@ -212,42 +219,52 @@ namespace utils
 					#if QT_VERSION >= QT_VERSION_CHECK( 5,15,0 )
 						Q_UNUSED( timeOut )
 					#else
-						m_timer.start( timeOut ) ;
+						m_timeOut = timeOut ;
+						if( m_timeOut > 0 ){
+
+							m_timer.start( m_timeOut ) ;
+						}
 					#endif
 				}
 				QNetworkReply * networkReply()
 				{
-					return &m_networkReply ;
+					return m_networkReply.data() ;
 				}
 				QTimer * timer()
 				{
 					return &m_timer ;
 				}
-				void stopTimer()
+				void restartTimer( qint64 r )
 				{
-					if( m_stopTimer ){
+					#if QT_VERSION >= QT_VERSION_CHECK( 5,15,0 )
+						Q_UNUSED( r )
+					#else
+						if( r > 0 && m_timeOut > 0 ){
 
-						m_timer.stop() ;
-						m_stopTimer = false ;
+							m_timer.start( m_timeOut ) ;
+						}
+					#endif
+				}
+				void abortReply()
+				{
+					if( !m_replyDestroyed && m_networkReply ){
+
+						m_networkReply->abort() ;
 					}
 				}
 				void progress( qint64 r,qint64 t )
 				{
-					if( r != 0 ){
+					if( r != 0 && !m_replyDestroyed && m_networkReply ){
 
-						m_progress( { false,false,m_networkReply,r,t } ) ;
+						m_progress( { false,false,*m_networkReply,r,t } ) ;
 					}
 				}
 				~handle()
 				{
-					QObject::disconnect( m_networkConn ) ;
-					QObject::disconnect( m_timerConn ) ;
-					QObject::disconnect( m_progressConn ) ;
-					QObject::disconnect( m_destroyedConn ) ;
-					m_timer.stop() ;
-					if( !m_replyDestroyed ){
+					this->disconnectAll() ;
+					if( !m_replyDestroyed && m_networkReply ){
 
-						m_networkReply.deleteLater() ;
+						m_networkReply->deleteLater() ;
 					}
 				}
 				void markReplyDestroyed()
@@ -257,13 +274,15 @@ namespace utils
 				}
 			private:
 				bool m_firstSeen = true ;
-				bool m_stopTimer = true ;
 				bool m_replyDestroyed = false ;
+			#if QT_VERSION < QT_VERSION_CHECK( 5,15,0 )
+				int m_timeOut = 0 ;
+			#endif
 				QTimer m_timer ;
 				Reply m_reply ;
 				Progress m_progress ;
 				QMutex& m_mutex ;
-				QNetworkReply& m_networkReply ;
+				QPointer< QNetworkReply > m_networkReply ;
 				QMetaObject::Connection m_networkConn ;
 				QMetaObject::Connection m_timerConn ;
 				QMetaObject::Connection m_progressConn ;
@@ -279,7 +298,7 @@ namespace utils
 
 					if( auto h = weak.lock() ){
 
-						h->stopTimer() ;
+						h->restartTimer( r ) ;
 
 						function( *h,r,t ) ;
 					}
@@ -296,8 +315,9 @@ namespace utils
 				auto nc = QObject::connect( hdl->networkReply(),&QNetworkReply::finished,[ hdl ](){
 
 					#if QT_VERSION >= QT_VERSION_CHECK( 5,15,0 )
-						   auto error = hdl->networkReply()->error() ;
-						   hdl->result( error == QNetworkReply::TimeoutError ) ;
+						   auto netReply = hdl->networkReply() ;
+						   auto err = netReply ? netReply->error() : QNetworkReply::OperationCanceledError ;
+						   hdl->result( err == QNetworkReply::TimeoutError ) ;
 					#else
 						   if( hdl->firstSeen() ){
 
@@ -314,7 +334,7 @@ namespace utils
 
 							h->result( true ) ;
 
-							h->networkReply()->abort() ;
+							h->abortReply() ;
 						}
 					}
 				} ) ;

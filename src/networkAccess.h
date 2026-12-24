@@ -19,6 +19,7 @@
 #ifndef NETWORK_ACCESS_H
 #define NETWORK_ACCESS_H
 
+#include <chrono>
 #include <memory>
 
 #include <QFile>
@@ -361,9 +362,9 @@ private:
 			m_file->close() ;
 		}
 		QString rename( const QString& e ) ;
-		void write( const QByteArray& e )
+		bool write( const QByteArray& e )
 		{
-			m_file->write( e ) ;
+			return m_file->write( e ) == e.size() ;
 		}
 		QFile& handle() const
 		{
@@ -386,6 +387,11 @@ private:
 		}
 		cmdArgs( const QString& exe,const QStringList& args ) : m_exe( exe )
 		{
+			if( args.isEmpty() ){
+
+				return ;
+			}
+
 			m_args = "\"" + args[ 0 ] + "\"" ;
 
 			for( int s = 1 ; s < args.size() ; s++ ){
@@ -411,11 +417,10 @@ private:
 		void setInitialTimeStamp() ;
 		QString calculate( const utils::network::progress& ) ;
 	private:
-		QString timeToString( qint64 ) ;
-		qint64 currentSecsSinceEpoch() ;
-		qint64 elapsedTime() ;
+		qint64 elapsedTime() const ;
 		QString m_dataSpeed = "--KiB/s" ;
-		qint64 m_initialTimeStamp = 0 ;
+		std::chrono::steady_clock::time_point m_initialTimeStamp ;
+		bool m_timeStampSet = false ;
 		Logger::locale m_locale ;
 	} ;
 	struct Opts
@@ -533,6 +538,8 @@ private:
 
 		mutable NetworkError networkError ;
 		bool isArchive = false ;
+		bool writeFailed = false ;
+		QString writeError ;
 		int id ;
 		Logger::locale locale ;
 		std::unique_ptr< QCryptographicHash > hashCalculator ;
@@ -561,6 +568,8 @@ private:
 		networkAccess::downloadSpeed speed ;
 		int id ;
 		int size ;
+		bool writeFailed = false ;
+		QString writeError ;
 		networkAccess::Status status ;
 		networkAccess::File file ;
 		std::unique_ptr< QCryptographicHash > hashCalculator ;

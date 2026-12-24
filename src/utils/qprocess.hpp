@@ -53,28 +53,28 @@ namespace utils
 			class process : public QObject
 			{
 			public:
-				process( const QString& cmd,const QStringList& args,Events&& events ) :
-					m_events( std::move( events ) )
+				process( const QString& c,const QStringList& a,Events&& ev ) :
+					m_events( std::move( ev ) )
 				{
 					m_events.whenCreated( m_exe ) ;
 
 					using cc = void( QProcess::* )( int,QProcess::ExitStatus ) ;					
 
-					auto a = this->errorSignal() ;
-					auto b = &QProcess::started ;
-					auto c = &QProcess::readyReadStandardOutput ;
-					auto d = &QProcess::readyReadStandardError ;
-					auto e = static_cast< cc >( &QProcess::finished ) ;
+					auto sigErr = this->errorSignal() ;
+					auto sigStart = &QProcess::started ;
+					auto sigOut = &QProcess::readyReadStandardOutput ;
+					auto sigStdErr = &QProcess::readyReadStandardError ;
+					auto sigFin = static_cast< cc >( &QProcess::finished ) ;
 
 					auto conn = Qt::QueuedConnection ;
 
-					QObject::connect( &m_exe,a,this,&process::withError,conn ) ;
-					QObject::connect( &m_exe,b,this,&process::whenStarted,conn ) ;
-					QObject::connect( &m_exe,c,this,&process::withStdOut,conn ) ;
-					QObject::connect( &m_exe,d,this,&process::withStdError,conn ) ;
-					QObject::connect( &m_exe,e,this,&process::whenDone,conn ) ;
+					QObject::connect( &m_exe,sigErr,this,&process::withError,conn ) ;
+					QObject::connect( &m_exe,sigStart,this,&process::whenStarted,conn ) ;
+					QObject::connect( &m_exe,sigOut,this,&process::withStdOut,conn ) ;
+					QObject::connect( &m_exe,sigStdErr,this,&process::withStdError,conn ) ;
+					QObject::connect( &m_exe,sigFin,this,&process::whenDone,conn ) ;
 
-					m_exe.start( cmd,args ) ;
+					m_exe.start( c,a ) ;
 				}
 			private:
 				auto errorSignal()
@@ -133,8 +133,8 @@ namespace utils
 			class events
 			{
 			public:
-				events( WhenDone w,QProcess::ProcessChannelMode m ) :
-					m_whenDone( std::move( w ) ),m_mode( m )
+				events( WhenDone w,QProcess::ProcessChannelMode mode ) :
+					m_whenDone( std::move( w ) ),m_mode( mode )
 				{
 				}
 				void withError( QProcess::ProcessError err )
@@ -149,8 +149,9 @@ namespace utils
 				void whenStarted( QProcess& )
 				{
 				}
-				void whenCreated( QProcess& )
+				void whenCreated( QProcess& exe )
 				{
+					exe.setProcessChannelMode( m_mode ) ;
 				}
 				void withData( QProcess::ProcessChannel c,const QByteArray& data )
 				{
@@ -212,10 +213,10 @@ namespace utils
 			class meaw
 			{
 			public:
-				meaw( FunctionArgs&& args,Object obj,Method method ) :
-					m_args( std::move( args ) ),
+				meaw( FunctionArgs&& fa,Object obj,Method m ) :
+					m_args( std::move( fa ) ),
 					m_obj( obj ),
-					m_method( method )
+					m_method( m )
 				{
 				}
 				void operator()( const qprocess::outPut& s )
@@ -244,8 +245,8 @@ namespace utils
 			class meaw
 			{
 			public:
-				meaw( Object obj,Method method ) :
-					m_obj( obj ),m_method( method )
+				meaw( Object obj,Method m ) :
+					m_obj( obj ),m_method( m )
 				{
 				}
 				void operator()( const qprocess::outPut& s )
