@@ -656,7 +656,6 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 
 			return this->download( opts.move() ) ;
 		}
-
 	}
 
 	auto m = QObject::tr( "Failed To Parse Data From: %1" ).arg( engine.downloadUrl() ) ;
@@ -670,7 +669,6 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 	engine.setBroken() ;
 
 	this->printVersion( opts.move(),false ) ;
-
 }
 
 void networkAccess::download( engines::Iterator e,networkAccess::reportDone rd ) const
@@ -885,7 +883,7 @@ void networkAccess::finished( networkAccess::Opts opts ) const
 
 			if( m.isEmpty() ){
 
-				utility::setPermissions( opts.file.src() ) ;
+				utility::setPermissions( opts.exeBinPath ) ;
 
 				engine.updateCmdPath( m_ctx.logger(),opts.exeBinPath ) ;
 
@@ -1292,11 +1290,12 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 
 		auto time = this->timeToString( e ) ;
 
-		if( totalSize <= 0 ){
+		if( totalSize <= 0 || dataSpeed <= 0 ){
 
 			m_dataSpeed += QString( ", time: %1" ).arg( time ) ;
 		}else{
-			auto eta  = this->timeToString( ( totalSize - received ) / dataSpeed ) ;
+			auto remaining = totalSize > received ? ( totalSize - received ) : 0 ;
+			auto eta       = this->timeToString( remaining / dataSpeed ) ;
 
 			m_dataSpeed += QString( ", time: %1, eta: %2" ).arg( time,eta ) ;
 		}

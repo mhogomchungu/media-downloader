@@ -101,7 +101,7 @@ static void get_proxy_from_gateway_linux( Context& ctx,const QByteArray& addr,bo
 
 		auto s = util::split( it,'\t' ) ;
 
-		if( s.size() > 1 && s[ 1 ] == "00000000" ){
+		if( s.size() > 2 && s[ 1 ] == "00000000" ){
 
 			const auto& m = s[ 2 ] ;
 

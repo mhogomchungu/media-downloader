@@ -96,7 +96,7 @@ void logWindow::Hide()
 	auto w = QString::number( r.width() ) ;
 	auto h = QString::number( r.height() ) ;
 
-	m_settings.setWindowDimensions( "LogWindow",x + "-" + y + "-" + w + "-" + h ) ;
+	m_settings.setWindowDimensions( "LogWindow",x + "," + y + "," + w + "," + h ) ;
 
 	this->hide() ;
 	this->clear() ;
@@ -106,33 +106,40 @@ void logWindow::Show( bool s )
 {
 	m_showDownloadHistory = s ;
 
+	m_ui->cbEnableDownloadHistory->setVisible( m_showDownloadHistory ) ;
+
 	if( m_showDownloadHistory ){
 
 		m_ui->pbShowAll->setText( tr( "Clear" ) ) ;
 
-		m_ui->cbEnableDownloadHistory->setChecked( m_logger.ctx()->Settings().saveDownloadHistory() ) ;
+		if( m_logger.ctx() ){
+
+			m_ui->cbEnableDownloadHistory->setChecked( m_logger.ctx()->Settings().saveDownloadHistory() ) ;
+		}
 	}else{
 		m_ui->pbShowAll->setText( tr( "Show All" ) ) ;
-
-		m_ui->cbEnableDownloadHistory->setVisible( false ) ;
 	}
 
 	auto w = m_settings.windowsDimensions( "LogWindow" ) ;
 
 	if( !w.isEmpty() ){
 
-		auto m = util::split( w,'-',true ) ;
+		auto sep = w.contains( ',' ) ? ',' : '-' ;
+		auto m = util::split( w,sep,true ) ;
 
 		if( m.size() == 4 ){
 
-			QRect r ;
+			bool ok0 = false, ok1 = false, ok2 = false, ok3 = false ;
 
-			r.setX( m.at( 0 ).toInt() ) ;
-			r.setY( m.at( 1 ).toInt() ) ;
-			r.setWidth( m.at( 2 ).toInt() ) ;
-			r.setHeight( m.at( 3 ).toInt() ) ;
+			auto rx = m.at( 0 ).toInt( &ok0 ) ;
+			auto ry = m.at( 1 ).toInt( &ok1 ) ;
+			auto rw = m.at( 2 ).toInt( &ok2 ) ;
+			auto rh = m.at( 3 ).toInt( &ok3 ) ;
 
-			this->window()->setGeometry( r ) ;
+			if( ok0 && ok1 && ok2 && ok3 && rw > 0 && rh > 0 ){
+
+				this->window()->setGeometry( QRect( rx,ry,rw,rh ) ) ;
+			}
 		}
 	}
 

@@ -210,7 +210,7 @@ public:
 			playlist_id( media.playlist_id() ),
 			playlist_title( media.playlist_title() ),
 			playlist_uploader( media.playlist_uploader() ),
-			playlist_uploader_id( media.playlist_id() ),
+			playlist_uploader_id( media.playlist_uploader_id() ),
 			n_entries( media.n_entries() ),
 			mediaProperties( media.formats() ),
 			uiJson( media.uiJson() ),
@@ -250,6 +250,7 @@ public:
 		bool banner = false ;
 		bool showFirst = false ;
 		bool runningRecursively = false ;
+		bool retriedShortName = false ;
 		int id = -1 ;
 	} ;
 	template< typename Function >
@@ -287,6 +288,10 @@ public:
 	void setRetryOutputTemplate( size_t s,const QString& m )
 	{
 		m_items[ s ].retryOutputTemplate = m ;
+	}
+	void setRetriedShortName( size_t s,bool m )
+	{
+		m_items[ s ].retriedShortName = m ;
 	}
 	void setConcurrentId( size_t s,int id )
 	{
@@ -889,7 +894,11 @@ private:
 		for( const auto& it : l ){
 
 			auto s = it ;
-			s[ 0 ] = s[ 0 ].toUpper() ;
+
+			if( !s.isEmpty() ){
+
+				s[ 0 ] = s[ 0 ].toUpper() ;
+			}
 
 			auto ac = m.addAction( s ) ;
 

@@ -691,9 +691,8 @@ namespace utility
 		QString dataPath() const ;
 		QString originalPath() const ;
 		QString originalVersion() const ;
-		QString pathToOldUpdatedVersion() const ;
 		QString value( const char * ) const ;
-		QStringList arguments( const QString&,const QString&,const QString&,bool ) const ;
+		QStringList arguments( const QString&,const QString&,bool ) const ;
 		const QStringList& arguments() const ;
 		static bool useFakeMdHash() ;
 		static bool debug() ;
@@ -881,7 +880,7 @@ namespace utility
 	enum class mainWindowKeyCombo{ CTRL_D,CTRL_A,ENTER } ;
 
 	template< typename Table >
-	inline void keyPressed( Table& table,utility::mainWindowKeyCombo m )
+	inline void keyPressed( Table& table,utility::mainWindowKeyCombo m,int firstRow = 0 )
 	{
 		if( m == utility::mainWindowKeyCombo::CTRL_A ){
 
@@ -889,11 +888,19 @@ namespace utility
 
 			auto first = table.startPosition() ;
 
-			for( int row = 0 ; row < t.rowCount() ; row++ ){
+			for( int row = firstRow ; row < t.rowCount() ; row++ ){
+
+				if( t.isRowHidden( row ) ){
+
+					continue ;
+				}
 
 				for( int column = first ; column < t.columnCount() ; column++ ){
 
-					t.item( row,column )->setSelected( true ) ;
+					if( auto item = t.item( row,column ) ){
+
+						item->setSelected( true ) ;
+					}
 				}
 			}
 
@@ -906,13 +913,20 @@ namespace utility
 	template< typename Function >
 	void removeAllSelected( QTableWidget& t,Function function )
 	{
-		std::vector< int > selected ;
-
 		auto col = t.columnCount() - 1 ;
+
+		if( col < 0 ){
+
+			return ;
+		}
+
+		std::vector< int > selected ;
 
 		for( int i = 0 ; i < t.rowCount() ; i++ ){
 
-			if( t.item( i,col )->isSelected() ){
+			auto item = t.item( i,col ) ;
+
+			if( item && item->isSelected() ){
 
 				selected.emplace_back( i ) ;
 			}
@@ -1001,6 +1015,7 @@ namespace utility
 	bool platformIsLikeWindows() ;
 	bool platformisFlatPak() ;
 	bool platformIsAppImage() ;
+	bool markFolderForDeletion( const QString& oldName ) ;
 	bool filenameTooLongError( const QByteArray& ) ;
 	QString truncateFileName( const QString&,const QByteArray& ) ;
 	QString shortFileNameTemplate( const QString& ) ;
@@ -1088,9 +1103,7 @@ namespace utility
 
 		if( a ){
 
-			auto b = a->buttons() & Qt::MouseButton::RightButton ;
-
-			if( event->type() && b ){
+			if( event->type() == QEvent::MouseButtonPress && a->button() == Qt::MouseButton::RightButton ){
 
 				std::unique_ptr< QMenu > menu( textEdit->createStandardContextMenu() ) ;
 
@@ -2572,7 +2585,7 @@ namespace utility
 				engine.runCommandOnDownloadedFile( fileNames ) ;
 			}
 
-			if( f.done() ){
+			if( f.done() && table.noneAreRunning() ){
 
 				auto a = s.commandWhenAllFinished() ;
 
@@ -2580,9 +2593,12 @@ namespace utility
 
 					auto args = util::splitPreserveQuotes( a ) ;
 
-					auto exe = args.takeAt( 0 ) ;
+					if( !args.isEmpty() ){
 
-					QProcess::startDetached( exe,args ) ;
+						auto exe = args.takeAt( 0 ) ;
+
+						QProcess::startDetached( exe,args ) ;
+					}
 				}
 			}
 		}

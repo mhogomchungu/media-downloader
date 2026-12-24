@@ -52,17 +52,19 @@ namespace utils{
 				{
 					auto timer = new QTimer() ;
 
-					QObject::connect( timer,&QTimer::timeout,[ timer,this ](){
+					QObject::connect( timer,&QTimer::timeout,[ timer,interval,this ](){
+
+						timer->stop() ;
 
 						m_counter++ ;
 
 						if( m_function( m_counter ) ){
 
-							timer->stop() ;
-
 							timer->deleteLater() ;
 
 							delete this ;
+						}else{
+							timer->start( interval ) ;
 						}
 					} ) ;
 
@@ -70,7 +72,7 @@ namespace utils{
 				}
 			private:
 				int m_counter = 0 ;
-				Function m_function ;
+				std::decay_t< Function > m_function ;
 			} ;
 
 			new Timer( interval,std::forward< Function >( function ) ) ;

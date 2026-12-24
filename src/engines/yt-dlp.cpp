@@ -415,6 +415,8 @@ QJsonObject yt_dlp::cmdAria2C( QJsonObject obj,const QJsonObject& xbj )
 
 	json.add( "MacOS",yt_dlp::entryCmd ) ;
 
+	json.done() ;
+
 	return obj ;
 }
 
@@ -1843,9 +1845,21 @@ void yt_dlp::yt_dlplFilter::setFileName( const QByteArray& fileName )
 
 		if( utility::platformisFlatPak() ){
 
-			auto m = m_parent.Settings().downloadFolder().size() ;
+			auto folder = QDir::fromNativeSeparators( m_parent.Settings().downloadFolder() ) ;
 
-			_add( fileName.mid( m + 1 ) ) ;
+			while( folder.endsWith( '/' ) ){
+
+				folder.chop( 1 ) ;
+			}
+
+			auto prefix = folder.toUtf8() + '/' ;
+
+			if( fileName.startsWith( prefix ) ){
+
+				_add( fileName.mid( prefix.size() ) ) ;
+			}else{
+				_add( fileName ) ;
+			}
 		}else{
 			_add( fileName ) ;
 		}

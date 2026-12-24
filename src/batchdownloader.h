@@ -436,6 +436,7 @@ private:
 				return !st.success() &&
 				       !st.cancelled() &&
 				       m_engine.likeYtDlp() &&
+				       !m_parent.m_table.entryAt( m_index ).retriedShortName &&
 				       utility::filenameTooLongError( m_output ) ;
 			}
 			void done( engines::ProcessExitState st,const std::vector< QByteArray >& fileNames )
@@ -450,11 +451,14 @@ private:
 
 						auto m = utility::shortFileNameTemplate( name ) ;
 
+						m_parent.m_table.setRetriedShortName( m_index,true ) ;
 						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
 						return this->retryDownload() ;
 					}
 				}
+
+				m_parent.m_table.setRetriedShortName( m_index,false ) ;
 
 				reportFinished::finishedStatus::state m ;
 
@@ -489,13 +493,22 @@ private:
 		private:
 			void retryDownload()
 			{
-				utility::postEvent( [ this ](){
+				auto& parent = m_parent ;
+				const auto& engine = m_engine ;
+				auto index = m_index ;
+				auto recursive = m_recursive ;
+				auto forceDownload = m_forceDownload ;
 
-					if( m_recursive ){
+				utility::postEvent( [ &parent,&engine,index,recursive,forceDownload ](){
 
-						m_parent.downloadRecursively( m_engine,m_index ) ;
-					}else{
-						m_parent.downloadSingle( m_engine,m_index,m_forceDownload ) ;
+					if( index >= 0 && index < parent.m_table.rowCount() ){
+
+						if( recursive ){
+
+							parent.downloadRecursively( engine,index ) ;
+						}else{
+							parent.downloadSingle( engine,index,forceDownload ) ;
+						}
 					}
 				} ) ;
 			}

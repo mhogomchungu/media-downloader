@@ -273,7 +273,10 @@ playlistdownloader::playlistdownloader( Context& ctx ) :
 				ss.emplace_back( m ) ;
 			}
 
-			this->getListing( ss.move(),this->defaultEngine(),false ) ;
+			if( ss.size() > 0 ){
+
+				this->getListing( ss.move(),this->defaultEngine(),false ) ;
+			}
 		}
 	} ) ;
 
@@ -344,8 +347,16 @@ void playlistdownloader::keyPressed( utility::mainWindowKeyCombo m )
 
 			m_ui.pbPLDownload->click() ;
 		}
+	}else if( m == utility::mainWindowKeyCombo::CTRL_D ){
+
+		if( m_table.noneAreRunning() && !m_networkRunning && !m_gettingPlaylist ){
+
+			utility::keyPressed( m_table,m ) ;
+
+			m_ui.pbPLDownload->setEnabled( m_table.rowCount() > 1 ) ;
+		}
 	}else{
-		utility::keyPressed( m_table,m ) ;
+		utility::keyPressed( m_table,m,1 ) ;
 	}
 }
 
@@ -406,6 +417,14 @@ void playlistdownloader::tabExited()
 
 void playlistdownloader::exiting()
 {
+	m_networkRunning = 0 ;
+
+	m_terminator.terminateAll( m_table.get() ) ;
+
+	if( m_gettingPlaylist && m_ui.pbPLCancel->isEnabled() ){
+
+		m_ui.pbPLCancel->click() ;
+	}
 }
 
 void playlistdownloader::saveData()
@@ -576,7 +595,7 @@ void playlistdownloader::customContextMenuRequested()
 
 		m_table.removeAllSelected() ;
 
-		m_ui.pbBDDownload->setEnabled( m_table.rowCount() ) ;
+		m_ui.pbPLDownload->setEnabled( m_table.rowCount() > 1 ) ;
 	} ) ;
 
 	if( m_settings.autoHideDownloadWhenCompleted() ){
@@ -645,9 +664,10 @@ void playlistdownloader::customContextMenuRequested()
 				auto visible     = m_table.rowIsVisible( row ) ;
 				auto highlighted = m_table.rowIsSelected( row ) ;
 
+				auto isRunning = reportFinished::finishedStatus::running( e ) ;
 				auto m = reportFinished::finishedStatus::finishedWithSuccess( e ) ;
 
-				if( visible && highlighted && ( !m || forceDownload ) ){
+				if( visible && highlighted && !isRunning && ( !m || forceDownload ) ){
 
 					v.emplace_back( row,forceDownload ) ;
 				}
@@ -891,6 +911,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 			return !st.success() &&
 			       !st.cancelled() &&
 			       m_engine.likeYtDlp() &&
+			       !m_parent.m_table.entryAt( m_index ).retriedShortName &&
 			       utility::filenameTooLongError( m_output ) ;
 		}
 		void done( engines::ProcessExitState st,const std::vector< QByteArray >& fileNames )
@@ -905,11 +926,14 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 
 					auto m = utility::shortFileNameTemplate( name ) ;
 
+					m_parent.m_table.setRetriedShortName( m_index,true ) ;
 					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
 					return this->retryDownload() ;
 				}
 			}
+
+			m_parent.m_table.setRetriedShortName( m_index,false ) ;
 
 			m_parent.m_ctx.mainWindow().setTitle( m_parent.m_table.completeProgress( 1 ) ) ;
 
@@ -962,11 +986,18 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 	private:
 		void retryDownload()
 		{
-			utility::postEvent( [ this ](){
+			auto& parent = m_parent ;
+			const auto& engine = m_engine ;
+			auto index = m_index ;
+			auto recursive = m_downloadRecursively ;
+			auto forceDownload = m_forceDownload ;
 
-				auto s = m_downloadRecursively ;
+			utility::postEvent( [ &parent,&engine,index,recursive,forceDownload ](){
 
-				m_parent.downloadRecursively( m_engine,m_index,s,m_forceDownload ) ;
+				if( index >= 0 && index < parent.m_table.rowCount() ){
+
+					parent.downloadRecursively( engine,index,recursive,forceDownload ) ;
+				}
 			} ) ;
 		}
 		void startNext()
@@ -1105,9 +1136,17 @@ void playlistdownloader::getList( playlistdownloader::listIterator iter,
 {
 	m_stoppedOnExisting = false ;
 
-	auto url = iter.url() ;
+	auto urlParts = util::split( iter.url(),' ',true ) ;
 
-	url = util::split( url,' ',true ).first() ;
+	if( urlParts.isEmpty() ){
+
+		this->enableAll() ;
+		m_gettingPlaylist = false ;
+		m_ui.pbPLCancel->setEnabled( false ) ;
+		return ;
+	}
+
+	auto url = urlParts.first() ;
 
 	m_ui.lineEditPLUrl->setText( url ) ;
 
@@ -1379,6 +1418,8 @@ bool playlistdownloader::parseJson( const engines::engine&,
 
 		network.get( thumbnailUrl,media.move(),this,&playlistdownloader::networkResult,g,h ) ;
 	}else{
+		m_networkRunning++ ;
+
 		emit this->networkDataSignal( { -1,media.move() } ) ;
 	}
 
@@ -1410,7 +1451,10 @@ void playlistdownloader::networkData( utility::networkReply m )
 		this->showEntry( { img,s,m.media() },true ) ;
 	}
 
-	m_networkRunning-- ;
+	if( m_networkRunning > 0 ){
+
+		m_networkRunning-- ;
+	}
 }
 
 void playlistdownloader::addTextToUi( const QByteArray& data,int index )
@@ -1452,7 +1496,7 @@ void playlistdownloader::setThumbnail( const std::vector< QByteArray >& fileName
 
 			if( f.open( QIODevice::ReadOnly ) && pixmap.loadFromData( f.readAll() ) ){
 
-				auto a = settings::tabName::batch ;
+				auto a = settings::tabName::playlist ;
 
 				auto w = m_parent.m_settings.thumbnailWidth( a ) ;
 				auto h = m_parent.m_settings.thumbnailHeight( a ) ;
@@ -1464,7 +1508,7 @@ void playlistdownloader::setThumbnail( const std::vector< QByteArray >& fileName
 		}
 		void fg( const QPixmap& pixmap )
 		{
-			if( !pixmap.isNull() ){
+			if( !pixmap.isNull() && m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
 
 				auto label = new QLabel() ;
 
@@ -1541,6 +1585,8 @@ void playlistdownloader::reportFinishedStatus( const reportFinished& f,
 		}
 
 		this->enableAll() ;
+
+		m_ui.pbPLCancel->setEnabled( false ) ;
 
 		if( m_table.allFinishedWithSuccess() ){
 
@@ -1904,9 +1950,9 @@ void playlistdownloader::stdOut::parseYtDlpData( Logger::Data& data )
 
 				break ;
 			}else{
-				utility::MediaEntry media( {},m_engine,line.mid( position,m ) ) ;
+				utility::MediaEntry media( {},m_engine,line.mid( position,m - position ) ) ;
 
-				position = position + m + jsonMarker.size() ;
+				position = m + jsonMarker.size() ;
 
 				if( media.valid() ){
 

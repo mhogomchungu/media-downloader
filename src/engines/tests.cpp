@@ -77,7 +77,7 @@ public:
 		return m_engines.end() ;
 	}
 private:
-	std::array< engines,10 > m_engines = { {
+	std::array< engines,8 > m_engines = { {
 		{ TEST_ENGINE_PREFIX"-yt-dlp",&yt_dlp::testYtDlp },
 		{ TEST_ENGINE_PREFIX"-yt-dlp-playlist",&yt_dlp::testYtDlpPlayList },
 		{ TEST_ENGINE_PREFIX"-yt-dlp-metadata",&yt_dlp::testYtDlpMetadata },

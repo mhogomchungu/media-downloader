@@ -32,6 +32,8 @@
 #include <QFile>
 #include <QDesktopServices>
 #include <QClipboard>
+#include <QSignalBlocker>
+#include <QUrl>
 
 configure::configure( const Context& ctx ) :
 	m_ctx( ctx ),
@@ -136,7 +138,10 @@ configure::configure( const Context& ctx ) :
 
 			const auto& s = m_ctx.Engines().getEngineByName( mm ) ;
 
-			this->populateOptionsTable( s.value(),row ) ;
+			if( s ){
+
+				this->populateOptionsTable( s.value(),row ) ;
+			}
 		}
 
 		this->setVisibilityEditConfigFeature( false ) ;
@@ -149,21 +154,21 @@ configure::configure( const Context& ctx ) :
 
 	connect( m_ui.pbOpenThemeFolder,&QPushButton::clicked,[ themesFolderPath ](){
 
-		QDesktopServices::openUrl( QUrl( "file:///" + themesFolderPath,QUrl::TolerantMode ) ) ;
+		QDesktopServices::openUrl( QUrl::fromLocalFile( themesFolderPath ) ) ;
 	} ) ;
 
-	connect( m_ui.pbOpenBinFolder,&QPushButton::clicked,[ this,themesFolderPath ](){
+	connect( m_ui.pbOpenBinFolder,&QPushButton::clicked,[ this ](){
 
 		const auto& m = m_engines.engineDirPaths().binPath() ;
 
-		QDesktopServices::openUrl( QUrl( "file:///" + m,QUrl::TolerantMode ) ) ;
+		QDesktopServices::openUrl( QUrl::fromLocalFile( m ) ) ;
 	} ) ;
 
-	connect( m_ui.pbOpenExtensionFolder,&QPushButton::clicked,[ this,themesFolderPath ](){
+	connect( m_ui.pbOpenExtensionFolder,&QPushButton::clicked,[ this ](){
 
 		const auto& m = m_engines.engineDirPaths().enginePath() ;
 
-		QDesktopServices::openUrl( QUrl( "file:///" + m,QUrl::TolerantMode ) ) ;
+		QDesktopServices::openUrl( QUrl::fromLocalFile( m ) ) ;
 	} ) ;
 
 	class scaleUi
@@ -187,14 +192,16 @@ configure::configure( const Context& ctx ) :
 
 			if( m_action == scaleUi::action::up ){
 
-				s += interval ;
+				s = qMin( 4.0,s + interval ) ;
 
 			}else if( m_action == scaleUi::action::down ){
 
-				s -= interval ;
+				s = qMax( 0.5,s - interval ) ;
 			}else{
 				s = 1.0 ;
 			}
+
+			s = qRound( s * 100.0 ) / 100.0 ;
 
 			auto m = QString::number( s ) ;
 
@@ -222,25 +229,18 @@ configure::configure( const Context& ctx ) :
 
 	auto cc = static_cast< void ( QComboBox::* )( int ) >( &QComboBox::currentIndexChanged ) ;
 
-	class meaw
-	{
-	public:
-		meaw( settings& s,themes t ) : m_settings( s ),m_themes( t.move() )
-		{
-		}
-		void operator()( int index )
-		{
-			if( index != -1 ){
+	connect( m_ui.comboBoxConfigureDarkTheme,cc,[ this,themesFolderPath ]( int index ){
 
-				m_settings.setThemeName( m_themes.unTranslatedAt( index ) ) ;
+		if( index != -1 ){
+
+			themes t( themesFolderPath ) ;
+
+			if( index < t.typesUntranslated().size() ){
+
+				m_settings.setThemeName( t.unTranslatedAt( index ) ) ;
 			}
 		}
-	private:
-		settings& m_settings ;
-		themes m_themes ;
-	} ;
-
-	connect( m_ui.comboBoxConfigureDarkTheme,cc,meaw( m_settings,ths.move() ) ) ;
+	} ) ;
 
 	if( m_settings.showVersionInfoAndAutoDownloadUpdates() ){
 
@@ -519,7 +519,7 @@ configure::configure( const Context& ctx ) :
 
 		if( index != -1 ){
 
-			auto m = m_ui.cbConfigureEngines->itemText( index ) ;
+			auto m = m_ui.cbConfigureEnginesUrlManager->itemText( index ) ;
 
 			this->setEngineOptions( m,engineOptions::url ) ;
 		}
@@ -878,12 +878,8 @@ QString configure::setUrl( const QString& e )
 	return url + hash + "/extensions/" + e ;
 }
 
-void configure::init_done()
+void configure::checkExtensionUpdate()
 {
-	this->setCookieSourceLabel( m_settings.cookieSourceSetToBrowerName() ) ;
-
-	m_tablePresetOptions.selectLast() ;
-
 	class updates
 	{
 	public:
@@ -938,13 +934,108 @@ void configure::init_done()
 	}
 }
 
+void configure::clearFlatpakTmpFiles( const QString& s )
+{
+	class woof
+	{
+	public:
+		woof( const QString& e ) : m_path( e )
+		{
+		}
+		void operator()( const QString& e  )
+		{
+			if( e.endsWith( ".m3u8" ) ){
+
+				QFile::remove( m_path + "/" + e ) ;
+			}
+		}
+	private:
+		QString m_path ;
+	} ;
+
+	auto ee = s + "/tmp" ;
+
+	directoryManager::readAll( ee ).forEachFile( woof( ee ) ) ;
+}
+
+void configure::clearStuff()
+{
+	class meaw
+	{
+	public:
+		meaw( configure& s ) :
+			m_parent( s ),
+			m_basePath( m_parent.m_ctx.Engines().engineDirPaths().basePath() )
+		{
+		}
+		void bg()
+		{
+			if( utility::platformIsWindows() ){
+
+				this->deleteOldUpdatedVersions() ;
+
+			}else if( utility::platformisFlatPak() ){
+
+				m_parent.clearFlatpakTmpFiles( m_basePath ) ;
+
+				auto& s = m_parent.m_ctx.Settings() ;
+				s.flatpakIntance().getVLC().checkAvailability() ;
+			}
+		}
+		void fg()
+		{
+			m_parent.checkExtensionUpdate() ;
+		}
+	private:
+		void deleteOldUpdatedVersions()
+		{
+			class woof
+			{
+			public:
+				woof( const QString& e ) : m_path( e )
+				{
+				}
+				void operator()( const QString& e  )
+				{
+					auto a = "markedForDeletion-" ;
+					auto b = "update-" ;
+
+					if( utils::misc::startsWithAny( e,a,b ) ){
+
+						QDir( m_path + "/" + e ).removeRecursively() ;
+					}
+				}
+			private:
+				const QString& m_path ;
+			} ;
+
+			directoryManager::readAll( m_basePath ).forEachFolder( woof( m_basePath ) ) ;
+		}
+		configure& m_parent ;
+		const QString& m_basePath ;
+	} ;
+
+	utils::qthread::run( meaw( *this ) ) ;
+}
+
+void configure::init_done()
+{
+	this->setCookieSourceLabel( m_settings.cookieSourceSetToBrowerName() ) ;
+
+	m_tablePresetOptions.selectLast() ;
+
+	this->clearStuff() ;
+}
+
 void configure::retranslateUi()
 {
 	this->resetMenu() ;
 
 	this->setUpdateMenu() ;
 
-	themes().setComboBox( *m_ui.comboBoxConfigureDarkTheme,m_settings.themeName() ) ;
+	QSignalBlocker block( m_ui.comboBoxConfigureDarkTheme ) ;
+
+	themes( m_engines.engineDirPaths().themePath() ).setComboBox( *m_ui.comboBoxConfigureDarkTheme,m_settings.themeName() ) ;
 }
 
 void configure::setUpdateMenu()
@@ -1518,12 +1609,10 @@ void configure::setEngineOptions( const QString& e,engineOptions tab )
 
 			auto enable = !s->cookieArgument().isEmpty() ;
 
-			auto mm = m_settings.cookieBrowserName( s->name() ) ;
-
-			m_ui.lineEditConfigureCookieBrowserName->setText( mm ) ;
+			this->setCookieSourceLabel( m_ui.cbCookieSource->isChecked() ) ;
 			m_ui.lineEditConfigureCookieBrowserName->setEnabled( enable ) ;
 			m_ui.cbCookieSource->setEnabled( enable ) ;
-			m_ui.pbConfigureSetPathToCookieFile->setEnabled( enable ) ;
+			m_ui.pbConfigureSetPathToCookieFile->setEnabled( enable && !m_ui.cbCookieSource->isChecked() ) ;
 		} ;
 
 		if( tab == engineOptions::url ){
@@ -1606,17 +1695,25 @@ void configure::resetMenu()
 
 void configure::exiting()
 {
+	if( utility::platformisFlatPak() ){
+
+		auto m = m_ctx.Engines().engineDirPaths().basePath() ;
+
+		this->clearFlatpakTmpFiles( m ) ;
+	}
 }
 
 void configure::enableAll()
 {
+	bool cookieSupported = true ;
+
 	const auto& s = m_engines.getEngineByName( m_ui.cbConfigureEngines->currentText() ) ;
 
 	if( s ){
 
-		auto enable = !s->cookieArgument().isEmpty() ;
+		cookieSupported = !s->cookieArgument().isEmpty() ;
 
-		m_ui.lineEditConfigureCookieBrowserName->setEnabled( enable ) ;
+		m_ui.lineEditConfigureCookieBrowserName->setEnabled( cookieSupported ) ;
 		m_ui.lineEditConfigureTextEncoding->setEnabled( s->supportsTextEnconding() ) ;
 	}
 
@@ -1642,7 +1739,7 @@ void configure::enableAll()
 	m_ui.pbOpenBinFolder->setEnabled( true ) ;
 	m_ui.cbConfigureEnginesUrlManager->setEnabled( true ) ;
 	m_ui.tableWidgetConfigureUrl->setEnabled( true ) ;
-	m_ui.pbConfigureSetPathToCookieFile->setEnabled( true ) ;
+	m_ui.pbConfigureSetPathToCookieFile->setEnabled( cookieSupported && !m_ui.cbCookieSource->isChecked() ) ;
 	m_ui.labelConfigureEngines_2->setEnabled( true ) ;
 	m_ui.pbConfigureManageUrl->setEnabled( true ) ;
 	m_ui.lineEditConfigureManageUrl->setEnabled( true ) ;
@@ -1683,7 +1780,7 @@ void configure::enableAll()
 	m_ui.cbAutoHideDownloadCompleted->setEnabled( true ) ;
 	m_ui.labelActionsAtStartup->setEnabled( true ) ;
 	m_ui.comboBoxActionsWhenStarting->setEnabled( true ) ;
-	m_ui.cbCookieSource->setEnabled( true ) ;
+	m_ui.cbCookieSource->setEnabled( cookieSupported ) ;
 	m_ui.labelPathToCookieFile->setEnabled( true ) ;
 	m_ui.cbconfigureAutoDownload->setEnabled( true ) ;
 	m_ui.cbConfigureNotifyWhenAllDownloadCompltes->setEnabled( true ) ;
@@ -1695,7 +1792,7 @@ void configure::enableAll()
 
 		m_ui.pbConfigureScaleDown->setEnabled( true ) ;
 		m_ui.pbConfigureScaleUp->setEnabled( true ) ;
-		m_ui.pbConfigureScaleReset->setEnabled( false ) ;
+		m_ui.pbConfigureScaleReset->setEnabled( true ) ;
 	}
 }
 

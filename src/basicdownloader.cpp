@@ -330,7 +330,15 @@ void basicdownloader::list()
 
 	auto url = m_ui.lineEditURL->text() ;
 
-	const auto& backend = this->defaultEngine() ;
+	auto urlParts = util::splitPreserveQuotes( url ) ;
+
+	if( urlParts.isEmpty() ){
+
+		m_tableList.setVisible( false ) ;
+		return ;
+	}
+
+	const auto& backend = this->defaultEngine( urlParts.last() ) ;
 
 	const auto& engine = backend.engine ;
 
@@ -340,7 +348,7 @@ void basicdownloader::list()
 
 	engine.updateCmdOptions( args ) ;
 
-	args.append( url.split( ' ' ) ) ;
+	args.append( urlParts ) ;
 
 	auto mm = m_ui.lineEditOptions->text() ;
 
@@ -420,6 +428,11 @@ void basicdownloader::download( const QString& url )
 
 			m.removeAt( 0 ) ;
 		}
+	}
+
+	if( m.isEmpty() ){
+
+		return ;
 	}
 
 	const auto& engine = this->defaultEngine( url ) ;
@@ -511,6 +524,7 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 			       !m.success() &&
 			       !m.cancelled() &&
 			       m_engine.likeYtDlp() &&
+			       !m_parent.m_retriedShortName &&
 			       utility::filenameTooLongError( m_output ) ;
 		}
 		void done( engines::ProcessExitState m,const std::vector< QByteArray >& fileNames )
@@ -532,6 +546,8 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 					return ;
 				}
 			}
+
+			m_parent.m_retriedShortName = false ;
 
 			if( m_getList ){
 
@@ -651,7 +667,10 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 
 	auto runArgs = args ;
 
+	m_retriedShortName = false ;
+
 	if( !getList && !m_retryOutputTemplate.isEmpty() ){
+		m_retriedShortName = true ;
 		utility::applyShortFileNameTemplate( runArgs,m_retryOutputTemplate ) ;
 		m_retryOutputTemplate.clear() ;
 	}
@@ -717,6 +736,10 @@ void basicdownloader::disableAll()
 
 void basicdownloader::exiting()
 {
+	if( m_ui.pbCancel->isEnabled() ){
+
+		m_ui.pbCancel->click() ;
+	}
 }
 
 void basicdownloader::textAlignmentChanged( Qt::LayoutDirection m )

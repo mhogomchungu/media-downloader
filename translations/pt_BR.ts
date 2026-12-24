@@ -365,87 +365,87 @@ Exemplo 2: ${gateway}:8080</translation>
     </message>
     <message>
         <source>Name Of Web Browser To Get Cookies From</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome do navegador de onde obter os cookies</translation>
     </message>
     <message>
         <source>Theme(Need A Restart)</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema (requer reinicialização)</translation>
     </message>
     <message>
         <source>Switch Between Setting Browser Name And Path To Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>Alternar entre definir o nome do navegador e o caminho do arquivo de cookies</translation>
     </message>
     <message>
         <source>Show MetaData In Batch Downloader</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar metadados no Downloader em lote</translation>
     </message>
     <message>
         <source>Auto Download Added Entries In Batch Downloader</source>
-        <translation type="unfinished"></translation>
+        <translation>Baixar automaticamente os itens adicionados ao Downloader em lote</translation>
     </message>
     <message>
         <source>Notify When Download Completes</source>
-        <translation type="unfinished"></translation>
+        <translation>Notificar quando o download for concluído</translation>
     </message>
     <message>
         <source>Notify When All Downloads Complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Notificar quando todos os downloads forem concluídos</translation>
     </message>
     <message>
         <source>Engine&apos;s Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Opções da Engine</translation>
     </message>
     <message>
         <source>Extensions</source>
-        <translation type="unfinished"></translation>
+        <translation>Extensões</translation>
     </message>
     <message>
         <source>Remove An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Remover uma extensão</translation>
     </message>
     <message>
         <source>Update An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Atualizar uma extensão</translation>
     </message>
     <message>
         <source>Add An Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar uma extensão</translation>
     </message>
     <message>
         <source>Open Binary Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir pasta de binários</translation>
     </message>
     <message>
         <source>Open Extension Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir pasta de extensões</translation>
     </message>
     <message>
         <source>UI Scale</source>
-        <translation type="unfinished"></translation>
+        <translation>Escala da interface</translation>
     </message>
     <message>
         <source>A Restart Is Required After Every Change</source>
-        <translation type="unfinished"></translation>
+        <translation>É necessário reiniciar após cada alteração</translation>
     </message>
     <message>
         <source>Scale Up</source>
-        <translation type="unfinished"></translation>
+        <translation>Aumentar</translation>
     </message>
     <message>
         <source>Scale Down</source>
-        <translation type="unfinished"></translation>
+        <translation>Diminuir</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Redefinir</translation>
     </message>
     <message>
         <source>Use Deno From System If Available</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar o Deno do sistema, se disponível</translation>
     </message>
     <message>
         <source>Use Extension From System If Available</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar a extensão do sistema, se disponível</translation>
     </message>
 </context>
 <context>
@@ -1008,155 +1008,155 @@ Exemplo 2: ${gateway}:8080</translation>
     </message>
     <message>
         <source>Merging Audio and Video Together</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesclando áudio e vídeo</translation>
     </message>
     <message>
         <source>Remuxing video</source>
-        <translation type="unfinished"></translation>
+        <translation>Fazendo remux do vídeo</translation>
     </message>
     <message>
         <source>Greek (Greece)</source>
-        <translation type="unfinished"></translation>
+        <translation>Grego (Grécia)</translation>
     </message>
     <message>
         <source>Platform Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Padrão do sistema</translation>
     </message>
     <message>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>Claro</translation>
     </message>
     <message>
         <source>Failed To Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao renomear</translation>
     </message>
     <message>
         <source>Completed: %1, Running: %2, Not Started: %3, Succeeded: %4, Failed: %5, Cancelled: %6</source>
-        <translation type="unfinished"></translation>
+        <translation>Concluídos: %1, Em execução: %2, Não iniciados: %3, Com sucesso: %4, Com falha: %5, Cancelados: %6</translation>
     </message>
     <message>
         <source>Stopping Because Media Is Already In Archive File</source>
-        <translation type="unfinished"></translation>
+        <translation>Parando porque a mídia já consta no arquivo de registro</translation>
     </message>
     <message>
         <source>Bulgarien (Bulgaria)</source>
-        <translation type="unfinished"></translation>
+        <translation>Búlgaro (Bulgária)</translation>
     </message>
     <message>
         <source>Open Urls With %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir URLs com %2</translation>
     </message>
     <message>
         <source>Default Player</source>
-        <translation type="unfinished"></translation>
+        <translation>Reprodutor padrão</translation>
     </message>
     <message>
         <source>Warning, Nothing Was Downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Aviso: nada foi baixado</translation>
     </message>
     <message>
         <source>Download Cancelled, Playlist Urls Are Not Allowed In This Tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Download cancelado, URLs de playlist não são permitidas nesta guia</translation>
     </message>
     <message>
         <source>Download Cancelled Because A Condition Was Not Met</source>
-        <translation type="unfinished"></translation>
+        <translation>Download cancelado porque uma condição não foi atendida</translation>
     </message>
     <message>
         <source>Download Failed, Unknown Reason</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha no download, motivo desconhecido</translation>
     </message>
     <message>
         <source>Download Failed, Network Issue</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha no download, problema de rede</translation>
     </message>
     <message>
         <source>Ukrainian (Ukraine)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ucraniano (Ucrânia)</translation>
     </message>
     <message>
         <source>Renaming &quot;%1&quot; to &quot;%2&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>Renomeando &quot;%1&quot; para &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Renaming Failed: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao renomear: %3</translation>
     </message>
     <message>
         <source>Skipping Checking Download Hash</source>
-        <translation type="unfinished"></translation>
+        <translation>Pulando a verificação do hash do download</translation>
     </message>
     <message>
         <source>Ignoring Download Because Hashes Do Not Match</source>
-        <translation type="unfinished"></translation>
+        <translation>Ignorando o download porque os hashes não coincidem</translation>
     </message>
     <message>
         <source>Expected &quot;%1&quot; but obtained &quot;%2&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>Esperado &quot;%1&quot;, mas obtido &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Failed To Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao remover</translation>
     </message>
     <message>
         <source>Renaming file to: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Renomeando arquivo para: %1</translation>
     </message>
     <message>
         <source>Skipping Checking Version Info For Engine &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>Pulando a verificação das informações de versão da Engine &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Failed To Find &quot;bsdtar&quot; or &quot;unzip&quot; Executable</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao encontrar o executável &quot;bsdtar&quot; ou &quot;unzip&quot;</translation>
     </message>
     <message>
         <source>New Ui Scale Factor: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Novo fator de escala da interface: %1</translation>
     </message>
     <message>
         <source>Getting</source>
-        <translation type="unfinished"></translation>
+        <translation>Obtendo</translation>
     </message>
     <message>
         <source>Paste Clipboard Url</source>
-        <translation type="unfinished">Colar URL da área de transferência</translation>
+        <translation>Colar URL da área de transferência</translation>
     </message>
     <message>
         <source>Extracting Audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Extraindo áudio</translation>
     </message>
     <message>
         <source>Show Download History</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar histórico de downloads</translation>
     </message>
     <message>
         <source>Sign In To Confirm You Age</source>
-        <translation type="unfinished"></translation>
+        <translation>Faça login para confirmar sua idade</translation>
     </message>
     <message>
         <source>Current Language in Use: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Idioma em uso: %1</translation>
     </message>
     <message>
         <source>Qt Version: %1&lt;br&gt;&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Versão do Qt: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <source>Translators: NAME_AND_DATE_EXAMPLE: John Smith(2021-2026), Tembo(2022,2025)</source>
-        <translation type="unfinished"></translation>
+        <translation>Tradutores:</translation>
     </message>
     <message>
         <source>Failed To Parse Data From: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao analisar os dados de: %1</translation>
     </message>
     <message>
         <source>Windows Version: %1&lt;br&gt;&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Versão do Windows: %1&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <source>Solving JavaScript challenges And This May Take A While</source>
-        <translation type="unfinished"></translation>
+        <translation>Resolvendo desafios de JavaScript, isso pode demorar um pouco</translation>
     </message>
 </context>
 <context>
@@ -1281,27 +1281,27 @@ Exemplo 2: ${gateway}:8080</translation>
     </message>
     <message>
         <source>Select A Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>Selecione um arquivo de cookies</translation>
     </message>
     <message>
         <source>Name Of Web Browser To Get Cookies From</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome do navegador de onde obter os cookies</translation>
     </message>
     <message>
         <source>Set Path To Cookie File</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir o caminho do arquivo de cookies</translation>
     </message>
     <message>
         <source>Current Ui Scale Factor: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Fator de escala atual da interface: %1</translation>
     </message>
     <message>
         <source>Text Encoding</source>
-        <translation type="unfinished">Codificação De Texto</translation>
+        <translation>Codificação De Texto</translation>
     </message>
     <message>
         <source>Enable AutoDownloading</source>
-        <translation type="unfinished"></translation>
+        <translation>Ativar download automático</translation>
     </message>
 </context>
 <context>
@@ -1367,15 +1367,15 @@ Exemplo 2: ${gateway}:8080</translation>
     </message>
     <message>
         <source>Show All</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar tudo</translation>
     </message>
     <message>
         <source>Enable Download History</source>
-        <translation type="unfinished"></translation>
+        <translation>Ativar histórico de downloads</translation>
     </message>
     <message>
         <source>Clear</source>
-        <translation type="unfinished">Limpar</translation>
+        <translation>Limpar</translation>
     </message>
 </context>
 <context>

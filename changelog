@@ -523,3 +523,8 @@ Version 1.2.0(April 1st, 2021)
       - Set explicit path to ffmpeg when using yt-dlp.
       - Fix a file too long error when downloading from facebook using yt-dlp.
       - Update translations.
+
+      Version 5.7.0(UNRELEASED)
+      [ALL]
+      - Update Arabic and Brazilian Portuguese translations.
+      - Default to not using archive file feature.

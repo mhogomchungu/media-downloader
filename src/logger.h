@@ -247,6 +247,12 @@ public:
 			}
 			const QByteArray& last() const
 			{
+				if( m_array.empty() ){
+
+					static const QByteArray empty ;
+					return empty ;
+				}
+
 				return m_array.rbegin()->data() ;
 			}
 			size_t size() const
@@ -312,10 +318,21 @@ public:
 		}
 		const QByteArray& lastText() const
 		{
+			if( m_processOutputs.empty() || m_processOutputs.back().entries().empty() ){
+
+				static const QByteArray empty ;
+				return empty ;
+			}
+
 			return m_processOutputs.rbegin()->entries().rbegin()->text() ;
 		}
 		bool lastLineIsProgressLine() const
 		{
+			if( m_processOutputs.empty() || m_processOutputs.back().entries().empty() ){
+
+				return false ;
+			}
+
 			return m_processOutputs.rbegin()->entries().rbegin()->progressLine() ;
 		}
 		QByteArray debugOutPut() const ;
@@ -351,28 +368,45 @@ public:
 			}
 			void replaceLast( const QByteArray& e )
 			{
-				m_entries->rbegin()->replace( e ) ;
+				if( m_entries && !m_entries->empty() ){
+
+					m_entries->rbegin()->replace( e ) ;
+				}
 			}
 			void removeLast()
 			{
-				m_entries->pop_back() ;
+				if( m_entries && !m_entries->empty() ){
+
+					m_entries->pop_back() ;
+				}
 			}
 			QByteArray takeLast()
 			{
+				if( !m_entries || m_entries->empty() ){
+
+					return {} ;
+				}
+
 				auto m = this->lastText() ;
 				this->removeLast() ;
 				return m ;
 			}
 			size_t size() const
 			{
-				return m_entries->size() ;
+				return m_entries ? m_entries->size() : 0 ;
 			}
 			operator bool() const
 			{
-				return m_entries != nullptr ;
+				return m_entries != nullptr && !m_entries->empty() ;
 			}
 			const QByteArray& lastText() const
 			{
+				if( !m_entries || m_entries->empty() ){
+
+					static const QByteArray empty ;
+					return empty ;
+				}
+
 				return m_entries->rbegin()->text() ;
 			}
 		private:
@@ -404,6 +438,11 @@ public:
 		}
 		bool doneDownloading() const
 		{
+			if( m_processOutputs.empty() ){
+
+				return false ;
+			}
+
 			return m_processOutputs.rbegin()->doneDownloading() ;
 		}
 		template< typename Filter >
@@ -945,7 +984,11 @@ public:
 	{
 		m_logger.add( function,m_id ) ;
 		function( m_localLogger,m_id,false ) ;
-		m_addToTable( m_localLogger ) ;
+
+		if( m_localLogger.isNotEmpty() ){
+
+			m_addToTable( m_localLogger ) ;
+		}
 	}
 	void registerDone()
 	{

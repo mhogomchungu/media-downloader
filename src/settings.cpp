@@ -116,9 +116,14 @@ void settings::addToHistory( QSettings& settings,
 			     const QString& input,
 			     int max )
 {
+	if( max <= 0 ){
+
+		return ;
+	}
+
 	if( !input.isEmpty() && !history.contains( input ) ){
 
-		if( history.size() == max ){
+		while( history.size() >= max ){
 
 			history.removeLast() ;
 		}
@@ -182,7 +187,7 @@ bool settings::autoSavePlaylistOnExit()
 
 bool settings::useInternalArchiveFile()
 {
-	return this->getOption( "UseInternalArchiveFile",true ) ;
+	return this->getOption( "UseInternallyManagedArchiveFile",false ) ;
 }
 
 bool settings::saveDownloadHistory()
@@ -308,7 +313,7 @@ void settings::setCheckForUpdates( bool e )
 
 void settings::setUseInternalArchiveFile( bool e )
 {
-	m_settings.setValue( "UseInternalArchiveFile",e ) ;
+	m_settings.setValue( "UseInternallyManagedArchiveFile",e ) ;
 }
 
 int settings::networkTimeOut()
@@ -525,7 +530,6 @@ void settings::openUrl( const QString& e )
 
 settings::~settings()
 {
-	this->clearFlatPakTemps() ;
 }
 
 QSettings& settings::bk()
@@ -535,38 +539,6 @@ QSettings& settings::bk()
 
 void settings::init_done()
 {
-	class meaw
-	{
-	public:
-		meaw( settings& s ) : m_parent( s )
-		{
-		}
-		void bg()
-		{
-			if( utility::platformIsWindows() ){
-
-				const auto& m = m_parent.m_options.pathToOldUpdatedVersion() ;
-
-				if( !m.isEmpty() ){
-
-					QDir( m ).removeRecursively() ;
-				}
-
-			}else if( utility::platformisFlatPak() ){
-
-				m_parent.clearFlatPakTemps() ;
-
-				m_parent.flatpakIntance().getVLC().checkAvailability() ;
-			}
-		}
-		void fg()
-		{
-		}
-	private:
-		settings& m_parent ;
-	} ;
-
-	utils::qthread::run( meaw( *this ) ) ;
 }
 
 void settings::setTabNumber( int s )
@@ -1068,7 +1040,7 @@ double settings::highDpiScalingFactorValue()
 {
 	auto m = this->getOption( "HighDpiScalingFactorValue",1.0 ) ;
 
-	if( m == 0.0 ){
+	if( m < 0.5 || m > 4.0 ){
 
 		return 1.0 ;
 	}else{
@@ -1224,6 +1196,11 @@ void settings::runCommandOnSuccessfulDownload( const QString& s,
 
 		auto args = util::splitPreserveQuotes( m ) ;
 
+		if( args.isEmpty() ){
+
+			return ;
+		}
+
 		auto exe = args.at( 0 ) ;
 
 		args.replace( 0,s ) ;
@@ -1303,22 +1280,6 @@ void settings::setWindowDimensions( const QString& window,const QString& dimenst
 	m_settings.setValue( "WindowDimensions_" + window,dimenstion ) ;
 }
 
-void settings::clearFlatPakTemps()
-{
-	if( utility::platformisFlatPak() ){
-
-		auto ee = m_appDataPath + "tmp" ;
-
-		directoryManager::readAll( ee ).forEachFile( [ & ]( const QString& e ){
-
-			if( e.endsWith( ".m3u8" ) ){
-
-				QFile::remove( ee + "/" + e ) ;
-			}
-		} ) ;
-	}
-}
-
 QString settings::windowsDimensions( const QString& window )
 {
 	auto m = "WindowDimensions_" + window ;
@@ -1363,8 +1324,6 @@ settings::options::options( const utility::cliArguments& args,const QString& app
 		m_exePath = utility::windowsApplicationDirPath() ;
 
 		if( args.runningUpdated() ){
-
-			m_pathToOldUpdatedVersion = args.pathToOldUpdatedVersion() ;
 
 			m_dataPath = args.dataPath() ;
 

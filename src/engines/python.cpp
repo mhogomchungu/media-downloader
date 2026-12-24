@@ -35,15 +35,13 @@ void python::init( QJsonObject& obj,const engines::enginePaths& enginePath )
 
 			QFileInfo m( path ) ;
 
-			if( m.exists() ){
+			if( m.exists() && !m.isDir() ){
 
-				if( !m.isDir() ){
+				QFile::remove( path ) ;
+			}
 
-					QFile::remove( path ) ;
+			if( !QFile::exists( path + "/python.exe" ) ){
 
-					python::setUrl( obj ) ;
-				}
-			}else{
 				python::setUrl( obj ) ;
 			}
 		}

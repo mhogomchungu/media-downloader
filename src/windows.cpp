@@ -139,6 +139,8 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 {
 	QString s ;
 
+	auto format = utility::Qt6Version() ? CF_UNICODETEXT : CF_TEXT ;
+
 	if( IsClipboardFormatAvailable( CF_UNICODETEXT ) ){
 
 		if( OpenClipboard( wId.value() ) ){
@@ -147,14 +149,26 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 
 			if( hglb ){
 
-				auto lptstr = static_cast< const wchar_t * >( GlobalLock( hglb ) ) ;
+				auto lock = GlobalLock( hglb ) ;
 
-				if( lptstr ){
+				if( utility::Qt6Version() ){
 
-					s = QString::fromWCharArray( lptstr ) ;
+					auto m = static_cast< LPCWSTR >( lock ) ;
 
-					GlobalUnlock( hglb ) ;
+					if( m ){
+
+						s = QString::fromWCharArray( m ) ;
+					}
+				}else{
+					auto m = static_cast< LPCSTR >( lock ) ;
+
+					if( m ){
+
+						s = m ;
+					}
 				}
+
+				GlobalUnlock( hglb ) ;
 			}
 
 			CloseClipboard() ;
