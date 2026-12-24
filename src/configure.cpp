@@ -1000,7 +1000,7 @@ void configure::clearStuff()
 					auto a = "markedForDeletion-" ;
 					auto b = "update-" ;
 
-					if( utils::misc::startsWithAny( a,b ) ){
+					if( utils::misc::startsWithAny( e,a,b ) ){
 
 						QDir( m_path + "/" + e ).removeRecursively() ;
 					}
