@@ -50,38 +50,56 @@ static QString proxy_find( const Context& ctx )
 	return find_proxy( env,"all_proxy","ALL_PROXY","https_proxy","http_proxy","HTTPS_PROXY","HTTP_PROXY" ) ;
 }
 
+static int hex_nibble( char ch )
+{
+	if( ch >= '0' && ch <= '9' ){
+
+		return ch - '0' ;
+	}else if( ch >= 'a' && ch <= 'f' ){
+
+		return ch - 'a' + 10 ;
+	}else if( ch >= 'A' && ch <= 'F' ){
+
+		return ch - 'A' + 10 ;
+	}else{
+		return -1 ;
+	}
+}
+
 static QByteArray hex_to_decimal( const QByteArray& mm )
 {
-	auto m = mm.toLower() ;
+	if( mm.size() != 2 ){
 
-	auto a = m[ 0 ] ;
-	auto b = m[ 1 ] ;
-
-	int r ;
-
-	if( a < 'a' ){
-
-		r = 16 * ( a - '0' ) ;
-	}else{
-		r = 16 * ( a - 'a' + 10 ) ;
+		return {} ;
 	}
 
-	if( b < 'a' ){
+	auto a = hex_nibble( mm[ 0 ] ) ;
+	auto b = hex_nibble( mm[ 1 ] ) ;
 
-		r += b - '0' ;
-	}else{
-		r += b - 'a' + 10 ;
+	if( a < 0 || b < 0 ){
+
+		return {} ;
 	}
 
-	return QByteArray::number( r ) ;
+	return QByteArray::number( 16 * a + b ) ;
 }
 
 static QByteArray ip_address( const QByteArray& e )
 {
+	if( e.size() != 8 ){
+
+		return {} ;
+	}
+
 	auto a = proxy::local::hex_to_decimal( e.mid( 0,2 ) ) ;
 	auto b = proxy::local::hex_to_decimal( e.mid( 2,2 ) ) ;
 	auto c = proxy::local::hex_to_decimal( e.mid( 4,2 ) ) ;
 	auto d = proxy::local::hex_to_decimal( e.mid( 6,2 ) ) ;
+
+	if( a.isEmpty() || b.isEmpty() || c.isEmpty() || d.isEmpty() ){
+
+		return {} ;
+	}
 
 	return d + "." + c + "." + b + "." + a ;
 }
@@ -101,17 +119,17 @@ static void get_proxy_from_gateway_linux( Context& ctx,const QByteArray& addr,bo
 
 		auto s = util::split( it,'\t' ) ;
 
-		if( s.size() > 2 && s[ 1 ] == "00000000" ){
+		if( s.size() > 2 && s[ 1 ] == "00000000" && s[ 2 ] != "00000000" ){
 
-			const auto& m = s[ 2 ] ;
+			auto ip = proxy::local::ip_address( s[ 2 ] ) ;
 
-			if( m.size() == 8 ){
+			if( !ip.isEmpty() ){
 
-				QString s = addr ;
+				QString proxy = addr ;
 
-				s.replace( "${gateway}",proxy::local::ip_address( m ) ) ;
+				proxy.replace( "${gateway}",ip ) ;
 
-				ctx.setNetworkProxy( s,firstTime ) ;
+				ctx.setNetworkProxy( proxy,firstTime ) ;
 			}else{
 				ctx.setNetworkProxy( firstTime ) ;
 			}
