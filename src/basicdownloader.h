@@ -82,7 +82,7 @@ private:
 		  bool list_requested ) ;
 
 	void changeDefaultEngine( int index ) ;
-	void listRequested( const QByteArray&,int ) ;
+	void listRequested( const engines::engine&,const QByteArray& ) ;
 	void list() ;
 	void setContextMenuForDirectUrl() ;
 	void download( const basicdownloader::engine&,
