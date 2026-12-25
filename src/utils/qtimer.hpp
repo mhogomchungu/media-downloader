@@ -19,11 +19,12 @@
 
 #pragma once
 
+#include <QCoreApplication>
 #include <QTimer>
 #include <QObject>
 
 #include <type_traits>
-#include <functional>
+#include <utility>
 
 namespace utils{
 	namespace qtimer
@@ -45,30 +46,33 @@ namespace utils{
 			  typename std::enable_if< std::is_same< details::result_of< Function,int >,bool >::value,int >::type = 0 >
 		void run( int interval,Function&& function )
 		{
-			class Timer{
+			if( interval < 0 ){
+
+				interval = 0 ;
+			}
+
+			class Timer : public QTimer
+			{
 			public:
 				Timer( int interval,Function&& function ) :
+					QTimer( QCoreApplication::instance() ),
 					m_function( std::forward< Function >( function ) )
 				{
-					auto timer = new QTimer() ;
+					this->setSingleShot( true ) ;
 
-					QObject::connect( timer,&QTimer::timeout,[ timer,interval,this ](){
-
-						timer->stop() ;
+					QObject::connect( this,&QTimer::timeout,this,[ interval,this ](){
 
 						m_counter++ ;
 
 						if( m_function( m_counter ) ){
 
-							timer->deleteLater() ;
-
-							delete this ;
+							this->deleteLater() ;
 						}else{
-							timer->start( interval ) ;
+							this->start( interval ) ;
 						}
 					} ) ;
 
-					timer->start( interval ) ;
+					this->start( interval ) ;
 				}
 			private:
 				int m_counter = 0 ;
