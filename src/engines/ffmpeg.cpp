@@ -43,9 +43,7 @@ bool ffmpeg::wrongFolderVersion( const QString& s )
 {
 	if( s.startsWith( "ffmpeg" ) ){
 
-		auto m = s + ".zip" ;
-
-		return !utils::misc::containsAny( m,ffmpeg::m_modernWindows,ffmpeg::m_win7,ffmpeg::m_other ) ;
+		return s + ffmpeg::archiveExtension() != ffmpeg::fileName() ;
 	}else{
 		return false ;
 	}
@@ -90,6 +88,7 @@ utility::addJsonCmd::entry::args ffmpeg::entryCmd( const QString& e )
 
 	if( e == "Windows" ){
 
+		data.emplace_back( "x86","ffmpeg.exe" ) ;
 		data.emplace_back( "amd64","ffmpeg.exe" ) ;
 	}
 

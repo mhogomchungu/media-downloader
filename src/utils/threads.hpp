@@ -19,7 +19,10 @@
 
 #include <QThread>
 #include <QEventLoop>
+#include <QPointer>
 
+#include <memory>
+#include <stdexcept>
 #include <type_traits>
 
 #pragma once
@@ -43,10 +46,38 @@ namespace utils
 			public:
 				void set( T&& t )
 				{
+					if( m_pointer ){
+
+						m_pointer->~T() ;
+						m_pointer = nullptr ;
+					}
+
 					m_pointer = new ( &m_storage ) T( std::move( t ) ) ;
 				}
+				bool hasValue() const
+				{
+					return m_pointer != nullptr ;
+				}
+				template< typename U = T,
+					  typename std::enable_if< std::is_default_constructible< U >::value,int >::type = 0 >
 				T get()
 				{
+					if( !m_pointer ){
+
+						return T() ;
+					}
+
+					return std::move( *m_pointer ) ;
+				}
+				template< typename U = T,
+					  typename std::enable_if< !std::is_default_constructible< U >::value,int >::type = 0 >
+				T get()
+				{
+					if( !m_pointer ){
+
+						throw std::runtime_error( "utils::qthread::details::buffer::get() called on empty buffer" ) ;
+					}
+
 					return std::move( *m_pointer ) ;
 				}
 				~buffer()
@@ -87,7 +118,10 @@ namespace utils
 			private:
 				void then()
 				{
-					m_task.fg( m_buffer.get() ) ;
+					if( m_buffer.hasValue() ){
+
+						m_task.fg( m_buffer.get() ) ;
+					}
 
 					this->deleteLater() ;
 				}
@@ -306,36 +340,51 @@ namespace utils
 		{
 			using bgt_t = details::result_of< BackGroundTask > ;
 
+			struct state
+			{
+				details::buffer< bgt_t > buffer ;
+				QPointer< QEventLoop > loop ;
+				bool done = false ;
+			} ;
+
 			QEventLoop loop ;
 
-			details::buffer< bgt_t > buffer ;
+			auto st = std::make_shared< state >() ;
+			st->loop = &loop ;
 
 			class meaw
 			{
 			public:
-				meaw( details::buffer< bgt_t >& buffer,QEventLoop& loop,BackGroundTask&& task ) :
-					m_buffer( buffer ),m_loop( loop ),m_task( std::move( task ) )
+				meaw( std::shared_ptr< state > s,BackGroundTask&& task ) :
+					m_state( std::move( s ) ),m_task( std::move( task ) )
 				{
 				}
 				void bg()
 				{
-					m_buffer.set( m_task() ) ;
+					m_state->buffer.set( m_task() ) ;
 				}
 				void fg()
 				{
-					m_loop.quit() ;
+					m_state->done = true ;
+
+					if( m_state->loop ){
+
+						m_state->loop->quit() ;
+					}
 				}
 			private:
-				details::buffer< bgt_t >& m_buffer ;
-				QEventLoop& m_loop ;
+				std::shared_ptr< state > m_state ;
 				BackGroundTask m_task ;
 			} ;
 
-			run( meaw( buffer,loop,std::move( bgt ) ) ) ;
+			run( meaw( st,std::move( bgt ) ) ) ;
 
-			loop.exec() ;
+			if( !st->done ){
 
-			return buffer.get() ;
+				loop.exec() ;
+			}
+
+			return st->buffer.get() ;
 		}
 
 		template< typename BackGroundTask,

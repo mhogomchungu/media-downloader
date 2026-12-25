@@ -57,7 +57,14 @@ you_get::renameArchiveFolder( const QString& archivePath,const QString& binPath 
 
 	const auto& name = engines::engine::baseEngine::engine().name() ;
 
-	auto oldPath = binPath + "/" + QFileInfo( archivePath ).fileName().replace( m,"" ) ;
+	auto fileName = QFileInfo( archivePath ).fileName() ;
+
+	if( fileName.endsWith( m ) ){
+
+		fileName.chop( m.size() ) ;
+	}
+
+	auto oldPath = binPath + "/" + fileName ;
 	auto newPath = binPath + "/" + name ;
 
 	QString s ;
@@ -86,7 +93,7 @@ std::vector<engines::engine::baseEngine::mediaInfo> you_get::mediaProperties( Lo
 
 		for( auto it = obj.begin() ; it != obj.end() ; it++ ){
 
-			QStringList l ;
+			QStringList urls ;
 
 			auto oo = it.value().toObject() ;
 
@@ -96,28 +103,35 @@ std::vector<engines::engine::baseEngine::mediaInfo> you_get::mediaProperties( Lo
 
 				const auto arr = oo.value( "src" ).toArray() ;
 
-				for( const auto it : arr ){
+				for( const auto& srcItem : arr ){
 
-					const auto xrr = it.toArray() ;
+					if( srcItem.isString() ){
 
-					for( const auto xt : xrr ){
+						urls.append( srcItem.toString() ) ;
 
-						l.append( xt.toString() ) ;
+					}else if( srcItem.isArray() ){
+
+						const auto xrr = srcItem.toArray() ;
+
+						for( const auto& xt : xrr ){
+
+							urls.append( xt.toString() ) ;
+						}
 					}
 				}
 			}else{
-				l.append( url.toString() ) ;
+				urls.append( url.toString() ) ;
 			}
 
-			auto a  = oo.value( "itag" ).toString() ;
-			auto b  = oo.value( "container" ).toString() ;
-			auto c  = oo.value( "quality" ).toString().replace( " ","\n" ) ;
-			auto d  = util::jsonByteCount( oo.value( "size" ) ) ;
-			auto e  = locale.formattedDataSize( d ) ;
-			auto f  = QString::number( d ) ;
-			auto g = "type: " + oo.value( "type" ).toString() ;
+			auto a   = oo.value( "itag" ).toString() ;
+			auto b   = oo.value( "container" ).toString() ;
+			auto c   = oo.value( "quality" ).toString().replace( " ","\n" ) ;
+			auto d   = util::jsonByteCount( oo.value( "size" ) ) ;
+			auto sz  = locale.formattedDataSize( d ) ;
+			auto f   = QString::number( d ) ;
+			auto g   = "type: " + oo.value( "type" ).toString() ;
 
-			s.emplace_back( l,a,b,c,e,f,g,"","" ) ;
+			s.emplace_back( urls,a,b,c,sz,f,g,"","" ) ;
 		}
 	}
 
@@ -126,7 +140,10 @@ std::vector<engines::engine::baseEngine::mediaInfo> you_get::mediaProperties( Lo
 
 bool you_get::installed( const engines::enginePaths& enginePaths )
 {
-	return QFile::exists( enginePaths.binPath() + "/you-get" ) ;
+	const auto base = enginePaths.binPath() + "/you-get" ;
+
+	return engines::filePathIsValid( QFileInfo( base + "/you-get" ) ) ||
+	       engines::filePathIsValid( QFileInfo( base ) ) ;
 }
 
 you_get::~you_get()
@@ -181,49 +198,53 @@ you_get::you_getFilter::you_getFilter( settings&,const engines::engine& engine,i
 	Q_UNUSED( m_processId )
 }
 
-const QByteArray& you_get::you_getFilter::operator()( Logger::Data& s )
+const QByteArray& you_get::you_getFilter::operator()( Logger::Data& data )
 {
-	if( s.doneDownloading() ){
+	if( data.doneDownloading() ){
 
-		if( m_title.isEmpty() ){
+		bool foundError = false ;
 
-			s.toStringList().forEach( [ & ]( const QByteArray& e ){
+		data.toStringList().forEach( [ & ]( const QByteArray& e ){
 
-				if( e.startsWith( "you-get: [Error]" ) ){
+			if( e.startsWith( "you-get: [Error]" ) ){
 
-					m_title = e ;
+				m_title = e ;
 
-					if( m_title.endsWith( '.' ) ){
+				if( m_title.endsWith( '.' ) ){
 
-						m_title.truncate( m_title.size() - 1 ) ;
-					}
-
-					return true ;
-				}else{
-					return false ;
+					m_title.truncate( m_title.size() - 1 ) ;
 				}
-			} ) ;
+
+				foundError = true ;
+
+				return true ;
+			}else{
+				return false ;
+			}
+		} ) ;
+
+		if( !foundError && !m_fileName.isEmpty() ){
+
+			data.addFileName( m_fileName ) ;
 		}
 
-		s.addFileName( m_title ) ;
+		return ( !foundError && !m_fileName.isEmpty() ) ? m_fileName : m_title ;
 
-		return m_title ;
-
-	}else if( s.lastLineIsProgressLine() ){
+	}else if( data.lastLineIsProgressLine() ){
 
 		if( m_title.isEmpty() ){
 
-			return s.lastText() ;
+			return data.lastText() ;
 		}else{
-			m_tmp = m_title + "\n" + s.lastText() ;
+			m_tmp = m_title + "\n" + data.lastText() ;
 			return m_tmp ;
 		}
 	}else{
-		auto m = s.toLine() ;
+		auto m = data.toLines() ;
 
-		auto strLen = []( utils::misc::string s ){
+		auto strLen = []( utils::misc::string str ){
 
-			return static_cast< int >( s.size() ) ;
+			return static_cast< int >( str.size() ) ;
 		} ;
 
 		if( m_title.isEmpty() ){
@@ -232,48 +253,75 @@ const QByteArray& you_get::you_getFilter::operator()( Logger::Data& s )
 
 			if( a != -1 ){
 
-				auto s = strLen( "title:               " ) ;
-				auto b = m.indexOf( "stream:",a + s ) ;
+				auto len = strLen( "title:               " ) ;
+				auto b   = m.indexOf( "stream:",a + len ) ;
 
-				if( b > a + s ){
+				if( b > a + len ){
 
-					m_title = m.mid( a + s,b - ( a + s ) ) ;
+					m_title = m.mid( a + len,b - ( a + len ) ).trimmed() ;
 				}
 			}
 		}
 
-		auto a = m.indexOf( "Skipping ./" ) ;
+		const auto skipPos   = m.lastIndexOf( "Skipping ./" ) ;
+		const auto mergedPos = m.lastIndexOf( "Merged into " ) ;
 
-		if( a != -1 ){
+		if( mergedPos != -1 && mergedPos > skipPos ){
 
-			auto s = strLen( "Skipping ./" ) ;
-			auto b = m.indexOf( ": file already exists",a + s ) ;
+			const auto start = mergedPos + strLen( "Merged into " ) ;
 
-			if( b > a + s ){
+			auto end = m.size() ;
 
-				m_title = m.mid( a + s,b - ( a + s ) ) ;
+			const char * const markers[] = { "\n","Saving","Skipping " } ;
+
+			for( const auto marker : markers ){
+
+				const auto idx = m.indexOf( marker,start ) ;
+
+				if( idx != -1 && idx < end ){
+
+					end = idx ;
+				}
+			}
+
+			if( end > start ){
+
+				m_fileName = m.mid( start,end - start ).trimmed() ;
+				m_title = m_fileName ;
 
 				return m_title ;
 			}
 		}
 
-		a = m.indexOf( "Merged into " ) ;
+		if( skipPos != -1 ){
 
-		if( a != -1 ){
+			const auto len = strLen( "Skipping ./" ) ;
+			const auto b   = m.indexOf( ": file already exists",skipPos + len ) ;
 
-			auto s = strLen( "Merged into " ) ;
-			auto b = m.indexOf( "Saving",a + s ) ;
+			if( b > skipPos + len ){
 
-			if( b == -1 ){
-
-				b = m.indexOf( "Skipping ",a + s ) ;
-			}
-
-			if( b > a + s ){
-
-				m_title = m.mid( a + s,b - ( a + s ) ) ;
+				m_fileName = m.mid( skipPos + len,b - ( skipPos + len ) ).trimmed() ;
+				m_title = m_fileName ;
 
 				return m_title ;
+			}
+		}
+
+		const auto dlPos = m.lastIndexOf( "Downloading " ) ;
+
+		if( dlPos != -1 ){
+
+			const auto start = dlPos + strLen( "Downloading " ) ;
+			const auto end   = m.indexOf( " ...",start ) ;
+
+			if( end > start ){
+
+				auto fn = m.mid( start,end - start ).trimmed() ;
+
+				if( !fn.isEmpty() && !fn.contains( '\n' ) ){
+
+					m_fileName = fn ;
+				}
 			}
 		}
 

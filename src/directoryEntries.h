@@ -24,6 +24,7 @@
 #include <QString>
 #include <QObject>
 
+#include <algorithm>
 #include <atomic>
 #include <vector>
 

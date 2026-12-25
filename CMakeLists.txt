@@ -161,6 +161,7 @@ else()
     if(BUILD_FLATPAK)
 
         add_executable(deno_md src/deno_md.cpp)
+        set_target_properties(deno_md PROPERTIES COMPILE_FLAGS "-Wextra -Wall -s -fPIC -pedantic")
         if(BUILD_WITH_QT6)
             target_link_libraries(deno_md Qt6::Core)
         else()
@@ -286,7 +287,7 @@ Source: {#MySourcesPath}\\src\\media-downloader.ico; DestDir: {app}\\icons; Flag
 Name: \"{commonprograms}\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"
 ;Name: \"{commonprograms}\\Uninstall {#MyAppName}\"; Filename: \"{uninstallexe}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"
 Name: \"{commondesktop}\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"; Tasks: desktopicon
-Name: \"{userappdata}\\Microsoft\\Internet Explorer\\Quick Launch\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloade.ico\"; WorkingDir: \"{app}\"; Tasks: quicklaunchicon
+Name: \"{userappdata}\\Microsoft\\Internet Explorer\\Quick Launch\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"; Tasks: quicklaunchicon
 
 [Run]
 Filename: \"{app}\\{#MyAppExeName}\"; Description: \"{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}\"; Flags: nowait postinstall skipifsilent
@@ -399,7 +400,7 @@ Source: {#MySourcesPath}\\src\\media-downloader.ico; DestDir: {app}\\icons; Flag
 Name: \"{commonprograms}\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"
 ;Name: \"{commonprograms}\\Uninstall {#MyAppName}\"; Filename: \"{uninstallexe}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"
 Name: \"{commondesktop}\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"; Tasks: desktopicon
-Name: \"{userappdata}\\Microsoft\\Internet Explorer\\Quick Launch\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloade.ico\"; WorkingDir: \"{app}\"; Tasks: quicklaunchicon
+Name: \"{userappdata}\\Microsoft\\Internet Explorer\\Quick Launch\\{#MyAppName}\"; Filename: \"{app}\\{#MyAppExeName}\"; IconFilename: \"{app}\\icons\\media-downloader.ico\"; WorkingDir: \"{app}\"; Tasks: quicklaunchicon
 
 [Run]
 Filename: \"{app}\\{#MyAppExeName}\"; Description: \"{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}\"; Flags: nowait postinstall skipifsilent
@@ -451,6 +452,7 @@ if(APPLE)
 			   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/src/MacOSXBundleInfo.plist.in"
 			   MACOSX_BUNDLE_ICON_FILE "media-downloader.icns"
 			   MACOSX_BUNDLE_NAME "MediaDownloader"
+			   MACOSX_BUNDLE_INFO_STRING "MediaDownloader ${PGR_VERSION}"
 			   MACOSX_BUNDLE_VERSION "${PGR_VERSION}"
 			   MACOSX_BUNDLE_LONG_VERSION_STRING "${PGR_VERSION}"
 			   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PGR_VERSION}"
@@ -461,18 +463,22 @@ if(APPLE)
 
     file( COPY src/media-downloader.icns DESTINATION  "MediaDownloader.app/Contents/Resources/" )
     file( COPY translations/ar.qm DESTINATION        "MediaDownloader.app/Contents/Resources/translations/" )
+    file( COPY translations/bg_BG.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/de_DE.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
+    file( COPY translations/el_GR.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/en_US.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/es_ES.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/fr_FR.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/it_IT.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/ja_JP.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
+    file( COPY translations/ko_KR.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/nl_NL.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/pl_PL.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/pt_BR.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/ru_RU.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/sv_SE.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/tr_TR.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
+    file( COPY translations/uk_UA.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
     file( COPY translations/zh_CN.qm DESTINATION     "MediaDownloader.app/Contents/Resources/translations/" )
 
     file( COPY changelog DESTINATION                 "MediaDownloader.app/Contents/Resources/" )

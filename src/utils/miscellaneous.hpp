@@ -21,6 +21,7 @@
 
 #include <memory>
 #include <cstring>
+#include <type_traits>
 #include <QtGlobal>
 #include <QString>
 
@@ -144,7 +145,11 @@ namespace utils
 		template< typename Function,typename Deleter,typename ... Arguments >
 		auto unique_rsc( Function&& function,Deleter&& deleter,Arguments&& ... args )
 		{
+		#if __cplusplus >= 201703L
+			using A = std::remove_pointer_t< std::invoke_result_t< Function,Arguments&& ... > > ;
+		#else
 			using A = std::remove_pointer_t< std::result_of_t< Function( Arguments&& ... ) > > ;
+		#endif
 			using B = std::decay_t< Deleter > ;
 
 			return std::unique_ptr< A,B >( function( std::forward< Arguments >( args ) ... ),

@@ -4,9 +4,13 @@ about.cpp \
 basicdownloader.cpp \
 batchdownloader.cpp \
 configure.cpp \
+directoryEntries.cpp \
+logger.cpp \
 networkAccess.cpp \
 main.cpp \
 engines.cpp \
+proxy.cpp \
+reportFinished.cpp \
 translator.cpp \
 mainwindow.cpp \
 playlistdownloader.cpp \
@@ -18,12 +22,19 @@ tabmanager.cpp \
 utility.cpp \
 versionInfo.cpp \
 logwindow.cpp \
-engines/youtube-dl.cpp \
+windows.cpp \
+engines/aria2c.cpp \
+engines/deno.cpp \
+engines/ffmpeg.cpp \
 engines/gallery-dl.cpp \
+engines/generic.cpp \
+engines/getsauce.cpp \
+engines/python.cpp \
+engines/quickjs_ng.cpp \
 engines/svtplay-dl.cpp \
-engines/gallery-dl.cpp \
-engines/lux.cpp \
+engines/tests.cpp \
 engines/wget.cpp \
+engines/you-get.cpp \
 engines/yt-dlp.cpp
 
 HEADERS += \
@@ -31,6 +42,8 @@ about.h \
 basicdownloader.h \
 batchdownloader.h \
 configure.h \
+library.h \
+logwindow.h \
 themes.h \
 mainwindow.h \
 playlistdownloader.h \
@@ -38,6 +51,9 @@ settings.h \
 tableWidget.h \
 tabmanager.h \
 utility.h \
+utils/single_instance.hpp
+
+RESOURCES += icon.qrc
 
 FORMS += \
 mainwindow.ui \

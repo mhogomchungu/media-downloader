@@ -70,21 +70,17 @@ void translator::setLanguage( const QString& e )
 		m_ctx->TabManager().textAlignmentChanged( m ) ;
 	}
 
-	m_qapp.installTranslator( [ & ](){
+	this->clear() ;
 
-		this->clear() ;
+	auto * tr = new QTranslator() ;
 
-		m_translator = new QTranslator() ;
+	if( tr->load( e,m_pathLanguageFiles ) ){
 
-		auto m = m_translator->load( e,m_pathLanguageFiles ) ;
-
-		if( !m ){
-
-			//???
-		}
-
-		return m_translator ;
-	}() ) ;
+		m_translator = tr ;
+		m_qapp.installTranslator( m_translator ) ;
+	}else{
+		delete tr ;
+	}
 
 	for( const auto& it : m_actions ){
 
@@ -104,6 +100,7 @@ void translator::setDefaultLanguage()
 
 translator::~translator()
 {
+	this->clear() ;
 }
 
 const QString& translator::UIName( const QString& internalName )
@@ -129,7 +126,7 @@ const QString& translator::name( const QString& UIName )
 {
 	for( const auto& it : m_languages ){
 
-		if( it.UINameTranslated == UIName ){
+		if( QObject::tr( it.UINameUnTranslated ) == UIName || it.UINameTranslated == UIName ){
 
 			return it.internalName ;
 		}
@@ -141,7 +138,14 @@ const QString& translator::name( const QString& UIName )
 
 QString translator::translate( const QString& internalName )
 {
-	return QObject::tr( this->UINameUnTranslated( internalName ) ) ;
+	const auto * s = this->UINameUnTranslated( internalName ) ;
+
+	if( *s == '\0' ){
+
+		return internalName ;
+	}
+
+	return QObject::tr( s ) ;
 }
 
 const char * translator::UINameUnTranslated( const QString& internalName )

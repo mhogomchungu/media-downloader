@@ -20,6 +20,7 @@
 #include "themes.h"
 
 #include <QJsonDocument>
+#include <QSaveFile>
 
 themes::themes( const QString& themeName,const QString& themePath )  :
 	m_theme( themeName ),
@@ -64,11 +65,21 @@ QStringList themes::typesTranslated() const
 
 const QString& themes::translatedAt( int s ) const
 {
+	if( s < 0 || static_cast< size_t >( s ) >= m_strings.size() ){
+
+		s = 0 ;
+	}
+
 	return m_strings[ static_cast< size_t >( s ) ].translated ;
 }
 
 const QString& themes::unTranslatedAt( int s ) const
 {
+	if( s < 0 || static_cast< size_t >( s ) >= m_strings.size() ){
+
+		s = 0 ;
+	}
+
 	return m_strings[ static_cast< size_t >( s ) ].untranslated ;
 }
 
@@ -257,13 +268,16 @@ void themes::set( QApplication& app ) const
 
 	if( !QFile::exists( defaultDarkThemePath ) ){
 
-		QFile f( defaultDarkThemePath ) ;
+		QSaveFile f( defaultDarkThemePath ) ;
 
 		if( f.open( QIODevice::WriteOnly ) ){
 
-			QJsonDocument doc( this->defaultDarkTheme() ) ;
+			auto data = QJsonDocument( this->defaultDarkTheme() ).toJson( QJsonDocument::Indented ) ;
 
-			f.write( doc.toJson( QJsonDocument::Indented ) ) ;
+			if( f.write( data ) == data.size() ){
+
+				f.commit() ;
+			}
 		}
 	}
 
@@ -271,13 +285,16 @@ void themes::set( QApplication& app ) const
 
 	if( !QFile::exists( defaultPureDarkThemePath ) ){
 
-		QFile f( defaultPureDarkThemePath ) ;
+		QSaveFile f( defaultPureDarkThemePath ) ;
 
 		if( f.open( QIODevice::WriteOnly ) ){
 
-			QJsonDocument doc( this->defaultPureDarkTheme() ) ;
+			auto data = QJsonDocument( this->defaultPureDarkTheme() ).toJson( QJsonDocument::Indented ) ;
 
-			f.write( doc.toJson( QJsonDocument::Indented ) ) ;
+			if( f.write( data ) == data.size() ){
+
+				f.commit() ;
+			}
 		}
 	}
 
@@ -479,8 +496,6 @@ void themes::updateThemes()
 {
 	auto s = QDir( m_themePath ).entryList( { "*.json" },QDir::Filter::Files ) ;
 
-	s.removeOne( m_defaultDarkTheme + ".json" ) ;
-
 	for( auto& it : s ){
 
 		if( it.endsWith( ".json" ) ){
@@ -488,7 +503,21 @@ void themes::updateThemes()
 			it.chop( 5 ) ;
 		}
 
-		m_strings.emplace_back( it,it ) ;
+		bool exists = false ;
+
+		for( const auto& existing : m_strings ){
+
+			if( existing.untranslated == it ){
+
+				exists = true ;
+				break ;
+			}
+		}
+
+		if( !exists ){
+
+			m_strings.emplace_back( it,it ) ;
+		}
 	}
 }
 

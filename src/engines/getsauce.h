@@ -29,7 +29,7 @@ public:
 	class getsauce_dlFilter : public engines::engine::baseEngine::filter
 	{
 	public:
-		getsauce_dlFilter( const engines::engine&,int,QByteArray ) ;
+		getsauce_dlFilter( const engines::engine&,int ) ;
 
 		const QByteArray& operator()( Logger::Data& e ) override ;
 
@@ -39,7 +39,6 @@ public:
 		QByteArray m_banner ;
 		QByteArray m_tmp ;
 		engines::engine::baseEngine::preProcessing m_progress ;
-		QByteArray m_downloadFolder ;
 	} ;
 	~getsauce() override ;
 	getsauce( const engines& e,const engines::engine& s,QJsonObject& ) ;

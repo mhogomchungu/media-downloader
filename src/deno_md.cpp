@@ -29,17 +29,25 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QDir>
+#include <QFile>
 
 static QString appPath()
 {
+	auto m = QFile::decodeName( qgetenv( "MediaDownloaderAppDataPath" ) ) ;
+
+	if( !m.isEmpty() && QDir().mkpath( m ) ){
+
+		return m ;
+	}
+
 	auto s = QStandardPaths::standardLocations( QStandardPaths::AppDataLocation ) ;
 
 	if( s.isEmpty() ){
 
-		//?????
-		return "" ;
+		//Trouble ahead, home path is expected to not be present.
+		return QDir::homePath() + "/.local/share/media-downloader" ;
 	}else{
-		return s.first() + "/media-downloader/" ;
+		return s.first() + "/media-downloader" ;
 	}
 }
 
@@ -55,23 +63,29 @@ static QString tmpPath( const QString& basePath )
 
 int main( int argc,char * argv[] )
 {
-	auto basePath = appPath() ;
+	/*
+	 * This has to be before QCoreApplication. media-downloader.exe has it before and we do
+	 * the same to make sure both executables end up with the same path value.
+	 *
+	 * The reason to have it before QCoreApplication instance is because the instance can
+	 * change it based on options it is given.
+	 */
+	const auto basePath = QDir( appPath() ).absolutePath() ;
 
 	QCoreApplication app( argc,argv ) ;
 
-	Q_UNUSED( app )
+	const auto args = app.arguments().mid( 1 ) ;
+	const auto tmp = tmpPath( basePath ) ;
 
-	QStringList args ;
+	if( !QDir().mkpath( tmp ) ){
 
-	for( int i = 1 ; i < argc ; i++ ){
-
-		args.append( argv[ i ] ) ;
+		std::cerr << "Failed to create working directory " << tmp.toStdString() << '\n' ;
+		return 1 ;
 	}
-
-	QDir::setCurrent( tmpPath( basePath ) ) ;
 
 	QProcess deno ;
 
+	deno.setWorkingDirectory( tmp ) ;
 	deno.setProcessChannelMode( QProcess::ForwardedChannels ) ;
 	deno.setInputChannelMode( QProcess::ForwardedInputChannel ) ;
 
@@ -83,7 +97,11 @@ int main( int argc,char * argv[] )
 		return 1 ;
 	}
 
-	deno.waitForFinished( -1 ) ;
+	if( !deno.waitForFinished( -1 ) && deno.state() != QProcess::NotRunning ){
+
+		std::cerr << deno.errorString().toStdString() << '\n' ;
+		return 1 ;
+	}
 
 	return deno.exitStatus() == QProcess::NormalExit ? deno.exitCode() : 1 ;
 }

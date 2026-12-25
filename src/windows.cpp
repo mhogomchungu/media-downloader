@@ -154,11 +154,13 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 {
 	QString s ;
 
-	if( IsClipboardFormatAvailable( CF_UNICODETEXT ) ){
+	auto format = utility::Qt6Version() ? CF_UNICODETEXT : CF_TEXT ;
+
+	if( IsClipboardFormatAvailable( format ) ){
 
 		if( OpenClipboard( wId.value() ) ){
 
-			auto hglb = GetClipboardData( CF_UNICODETEXT ) ;
+			auto hglb = GetClipboardData( format ) ;
 
 			if( hglb ){
 

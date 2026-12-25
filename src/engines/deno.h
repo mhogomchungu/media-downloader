@@ -35,5 +35,4 @@ public:
 	deno( const engines&,const engines::engine&,QJsonObject& ) ;
 private:
 	static utility::addJsonCmd::entry::args entryCmd( const QString& ) ;
-	static util::version version( const QString& ) ;
 };
