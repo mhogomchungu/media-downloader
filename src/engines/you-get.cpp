@@ -223,12 +223,12 @@ const QByteArray& you_get::you_getFilter::operator()( Logger::Data& data )
 			}
 		} ) ;
 
-		if( !foundError && !m_title.isEmpty() ){
+		if( !foundError && !m_fileName.isEmpty() ){
 
-			data.addFileName( m_title ) ;
+			data.addFileName( m_fileName ) ;
 		}
 
-		return m_title ;
+		return ( !foundError && !m_fileName.isEmpty() ) ? m_fileName : m_title ;
 
 	}else if( data.lastLineIsProgressLine() ){
 
@@ -286,7 +286,8 @@ const QByteArray& you_get::you_getFilter::operator()( Logger::Data& data )
 
 			if( end > start ){
 
-				m_title = m.mid( start,end - start ).trimmed() ;
+				m_fileName = m.mid( start,end - start ).trimmed() ;
+				m_title = m_fileName ;
 
 				return m_title ;
 			}
@@ -299,9 +300,28 @@ const QByteArray& you_get::you_getFilter::operator()( Logger::Data& data )
 
 			if( b > skipPos + len ){
 
-				m_title = m.mid( skipPos + len,b - ( skipPos + len ) ).trimmed() ;
+				m_fileName = m.mid( skipPos + len,b - ( skipPos + len ) ).trimmed() ;
+				m_title = m_fileName ;
 
 				return m_title ;
+			}
+		}
+
+		const auto dlPos = m.lastIndexOf( "Downloading " ) ;
+
+		if( dlPos != -1 ){
+
+			const auto start = dlPos + strLen( "Downloading " ) ;
+			const auto end   = m.indexOf( " ...",start ) ;
+
+			if( end > start ){
+
+				auto fn = m.mid( start,end - start ).trimmed() ;
+
+				if( !fn.isEmpty() && !fn.contains( '\n' ) ){
+
+					m_fileName = fn ;
+				}
 			}
 		}
 

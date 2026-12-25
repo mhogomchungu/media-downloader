@@ -950,6 +950,15 @@ const QByteArray& svtplay_dl::svtplay_dlFilter::operator()( Logger::Data& s )
 
 		if( m_fileName.isEmpty() ){
 
+			const auto& fileName = s.svtData().fileName() ;
+
+			if( !fileName.isEmpty() ){
+
+				s.addFileName( fileName ) ;
+
+				return fileName ;
+			}
+
 			return m_tmp ;
 		}else{
 			s.addFileName( m_fileName ) ;
@@ -1053,6 +1062,8 @@ const QByteArray& svtplay_dl::svtplay_dlFilter::lastText( const QByteArray& m )
 		if( e != -1 ){
 
 			m_tmp = m.mid( e + 1 ) ;
+		}else{
+			m_tmp = m ;
 		}
 
 		return m_tmp ;

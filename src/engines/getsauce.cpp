@@ -651,8 +651,7 @@ private:
 
 				auto e = s.mid( m + start.size() ) ;
 
-				auto end = m ;
-				end = -1 ;
+				int end = -1 ;
 
 				for( const auto it : markers ){
 
@@ -772,7 +771,7 @@ engines::engine::baseEngine::DataFilter getsauce::Filter( int id )
 {
 	auto m = util::types::type_identity< getsauce::getsauce_dlFilter >() ;
 
-	return { m,m_engine,id,m_downloadFolder.toUtf8() } ;
+	return { m,m_engine,id } ;
 }
 
 engines::engine::baseEngine::FilterOutPut getsauce::filterOutput( int id )
@@ -926,10 +925,9 @@ bool getsauce::foundNetworkUrl( const QString& s )
 	return false ;
 }
 
-getsauce::getsauce_dlFilter::getsauce_dlFilter( const engines::engine& engine,int id,QByteArray df ) :
+getsauce::getsauce_dlFilter::getsauce_dlFilter( const engines::engine& engine,int id ) :
 	engines::engine::baseEngine::filter( engine,id ),
-	m_banner( ".. " + QObject::tr( "This May Take A Very Long Time" ).toUtf8() + " .." ),
-	m_downloadFolder( std::move( df ) )
+	m_banner( ".. " + QObject::tr( "This May Take A Very Long Time" ).toUtf8() + " .." )
 {
 }
 
@@ -1003,10 +1001,24 @@ const QByteArray& getsauce::getsauce_dlFilter::operator()( Logger::Data& e )
 
 			auto s = e.lastText().mid( 0,m ) ;
 
-			s.replace( "Downloading: ","" ) ;
-			s.replace( "Merging: ","" ) ;
+			if( s.startsWith( "Downloading: " ) ){
 
-			e.addFileName( s ) ;
+				s = s.mid( 13 ).trimmed() ;
+
+				if( !s.isEmpty() ){
+
+					e.addFileName( s ) ;
+				}
+
+			}else if( s.startsWith( "Merging: " ) ){
+
+				s = s.mid( 9 ).trimmed() ;
+
+				if( !s.isEmpty() ){
+
+					e.addFileName( s ) ;
+				}
+			}
 		}
 
 		const auto& mm = e.fileNames() ;
