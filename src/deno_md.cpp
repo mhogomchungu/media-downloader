@@ -39,10 +39,11 @@ static QString appPath()
 		return m ;
 	}
 
-	auto s = QStandardPaths::standardLocations( QStandardPaths::GenericDataLocation ) ;
+	auto s = QStandardPaths::standardLocations( QStandardPaths::AppDataLocation ) ;
 
 	if( s.isEmpty() ){
 
+		//Trouble ahead, home path is expected to not be present.
 		return QDir::homePath() + "/.local/share/media-downloader" ;
 	}else{
 		return s.first() + "/media-downloader" ;
@@ -61,8 +62,17 @@ static QString tmpPath( const QString& basePath )
 
 int main( int argc,char * argv[] )
 {
-	QCoreApplication app( argc,argv ) ;
+	/*
+	 * This has to be before QCoreApplication. media-downloader.exe has it before and we do
+	 * the same to make sure both executables end up with the same path value.
+	 *
+	 * The reason to have it before QCoreApplication instance is because the instance can
+	 * change it based on options it is given.
+	 */
 	const auto basePath = QDir( appPath() ).absolutePath() ;
+
+	QCoreApplication app( argc,argv ) ;
+
 	const auto args = app.arguments().mid( 1 ) ;
 	const auto tmp = tmpPath( basePath ) ;
 
