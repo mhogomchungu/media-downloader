@@ -119,6 +119,7 @@ static inline QStringList splitPreserveQuotes( const QString& e )
 	QString tmp ;
 	int quoteCount = 0 ;
 	bool inQuote = false ;
+	bool hasToken = false ;
 
 	for( int i = 0 ; i < e.size() ; ++i ) {
 
@@ -126,6 +127,7 @@ static inline QStringList splitPreserveQuotes( const QString& e )
 
 		if( s == '"' ){
 
+			hasToken = true ;
 			quoteCount++ ;
 
 			if( quoteCount == 3 ) {
@@ -149,17 +151,19 @@ static inline QStringList splitPreserveQuotes( const QString& e )
 
 		if( !inQuote && s.isSpace() ){
 
-			if( !tmp.isEmpty() ){
+			if( hasToken ){
 
 				args.append( tmp ) ;
 				tmp.clear() ;
+				hasToken = false ;
 			}
 		}else{
 			tmp.append( s ) ;
+			hasToken = true ;
 		}
 	}
 
-	if( !tmp.isEmpty() ){
+	if( hasToken ){
 
 		args.append( tmp ) ;
 	}
@@ -293,13 +297,6 @@ public:
 			this->set( s.get() ) ;
 		}
 	}
-	storage( storage& s )
-	{
-		if( s.created() ){
-
-			this->set( s.get() ) ;
-		}
-	}
 	storage( storage&& s )
 	{
 		if( s.created() ){
@@ -307,10 +304,11 @@ public:
 			this->set( std::move( s.get() ) ) ;
 		}
 	}
-	template< typename ... T >
-	storage( T&& ... t )
+	template< typename First,typename ... T,
+		  typename std::enable_if< !( sizeof...( T ) == 0 && std::is_same< std::decay_t< First >,storage >::value ),int >::type = 0 >
+	storage( First&& first,T&& ... t )
 	{
-		this->set( std::forward< T >( t ) ... ) ;
+		this->set( std::forward< First >( first ),std::forward< T >( t ) ... ) ;
 	}
 	storage& operator=( const storage& s )
 	{
@@ -318,21 +316,7 @@ public:
 
 			if( s.created() ){
 
-				this->set( s.get() ) ;
-			}else{
-				this->clear() ;
-			}
-		}
-
-		return *this ;
-	}
-	storage& operator=( storage& s )
-	{
-		if( this != &s ){
-
-			if( s.created() ){
-
-				this->set( s.get() ) ;
+				this->assignValue( s.get() ) ;
 			}else{
 				this->clear() ;
 			}
@@ -346,7 +330,7 @@ public:
 
 			if( s.created() ){
 
-				this->set( std::move( s.get() ) ) ;
+				this->assignValue( std::move( s.get() ) ) ;
 			}else{
 				this->clear() ;
 			}
@@ -354,10 +338,11 @@ public:
 
 		return *this ;
 	}
-	template< typename T >
+	template< typename T,
+		  typename std::enable_if< !std::is_same< std::decay_t< T >,storage >::value,int >::type = 0 >
 	storage& operator=( T&& t )
 	{
-		return this->set( std::forward< T >( t ) ) ;
+		return this->assignValue( std::forward< T >( t ) ) ;
 	}
 	template< typename ... T >
 	S& put( T&& ... t )
@@ -386,7 +371,7 @@ public:
 	}
 	bool created() const
 	{
-		return m_pointer ;
+		return m_pointer != nullptr ;
 	}
 private:
 	void clear()
@@ -396,6 +381,27 @@ private:
 			m_pointer->~S() ;
 			m_pointer = nullptr ;
 		}
+	}
+	template< typename T,
+		  typename std::enable_if< std::is_assignable< S&,T&& >::value,int >::type = 0 >
+	storage& assignValue( T&& t )
+	{
+		if( m_pointer ){
+
+			*m_pointer = std::forward< T >( t ) ;
+			return *this ;
+		}
+
+		return this->set( std::forward< T >( t ) ) ;
+	}
+	template< typename T,
+		  typename std::enable_if< !std::is_assignable< S&,T&& >::value,int >::type = 0 >
+	storage& assignValue( T&& t )
+	{
+		S tmp( std::forward< T >( t ) ) ;
+		this->clear() ;
+		m_pointer = new ( &m_storage ) S( std::move( tmp ) ) ;
+		return *this ;
 	}
 	template< typename ... T >
 	storage& set( T&& ... t )
@@ -418,8 +424,9 @@ class result
 {
 public:
 	result() = default;
-	template< typename ... S >
-	result( S&& ... e ) : m_value( std::forward< S >( e ) ... )
+	template< typename First,typename ... S,
+		  typename std::enable_if< !( sizeof...( S ) == 0 && std::is_same< std::decay_t< First >,result >::value ),int >::type = 0 >
+	result( First&& first,S&& ... e ) : m_value( std::forward< First >( first ),std::forward< S >( e ) ... )
 	{
 	}
 	const T * operator->() const
@@ -505,12 +512,12 @@ void Timer( int interval,Function&& function )
 {
 	class Timer{
 	public:
-		Timer( int interval,Function&& function ) :
-			m_function( std::forward< Function >( function ) )
+		Timer( int iv,Function&& fn ) :
+			m_function( std::forward< Function >( fn ) )
 		{
 			auto timer = new QTimer() ;
 
-			QObject::connect( timer,&QTimer::timeout,[ timer,interval,this ](){
+			QObject::connect( timer,&QTimer::timeout,[ timer,iv,this ](){
 
 				timer->stop() ;
 
@@ -522,11 +529,11 @@ void Timer( int interval,Function&& function )
 
 					delete this ;
 				}else{
-					timer->start( interval ) ;
+					timer->start( iv ) ;
 				}
 			} ) ;
 
-			timer->start( interval ) ;
+			timer->start( iv ) ;
 		}
 	private:
 		int m_counter = 0 ;
@@ -565,7 +572,7 @@ public:
 
 		auto m = s.size() ;
 
-		if( m == 0 ){
+		if( m == 0 || m > 4 ){
 
 			m_valid = false ;
 			return ;
@@ -587,7 +594,7 @@ public:
 				m_minor = this->fromString( s.at( 1 ) ) ;
 				m_patch = this->fromString( s.at( 2 ) ) ;
 
-			}else if( m > 3 ){
+			}else if( m == 4 ){
 
 				m_major   = this->fromString( s.at( 0 ) ) ;
 				m_minor   = this->fromString( s.at( 1 ) ) ;

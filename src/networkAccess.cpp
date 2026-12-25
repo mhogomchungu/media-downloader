@@ -18,8 +18,6 @@
  */
 
 #include "networkAccess.h"
-
-#include "networkAccess.h"
 #include "tabmanager.h"
 #include "basicdownloader.h"
 #include "settings.h"
@@ -59,14 +57,14 @@ networkAccess::networkAccess( const Context& ctx ) :
 {
 	auto& settings = m_ctx.Settings() ;
 
-	auto m = settings.showLocalAndLatestVersionInformation() ;
-	auto e = settings.showVersionInfoAndAutoDownloadUpdates() ;
-	auto s = settings.showLocalVersionInformationOnly() ;
+	auto showLocalAndLatest = settings.showLocalAndLatestVersionInformation() ;
+	auto showAndAutoUpdate = settings.showVersionInfoAndAutoDownloadUpdates() ;
+	auto showLocalOnly = settings.showLocalVersionInformationOnly() ;
 
-	if( utility::platformIsWindows() && ( m || e || s ) ){
+	if( utility::platformIsWindows() && ( showLocalAndLatest || showAndAutoUpdate || showLocalOnly ) ){
 
-		auto& e = m_ctx.logger() ;
-		auto s = QSslSocket::sslLibraryVersionString() ;
+		auto& logger = m_ctx.logger() ;
+		auto sslVersion = QSslSocket::sslLibraryVersionString() ;
 
 		auto id = utility::loggerID() ;
 
@@ -78,32 +76,32 @@ networkAccess::networkAccess( const Context& ctx ) :
 
 			list.append( mm.arg( QObject::tr( "Windows' Secure Channel" ) ) ) ;
 
-			if( !s.isEmpty() ){
+			if( !sslVersion.isEmpty() ){
 
-				s = util::split( s," " ).last() ;
+				sslVersion = util::split( sslVersion," " ).last() ;
 			}
 		}else{
 			list.append( mm.arg( "OpenSSL" ) ) ;
 		}
 
-		if( s.isEmpty() ){
+		if( sslVersion.isEmpty() ){
 
 			for( const auto& it : list ){
 
-				e.add( it,id ) ;
+				logger.add( it,id ) ;
 			}
 
 			auto q = NetworkAccess::sslLibraryVersionString() ;
-			auto m = QObject::tr( "Failed to find version information, make sure \"%1\" is installed and works properly" ).arg( q ) ;
-			e.add( m,id ) ;
+			auto errMsg = QObject::tr( "Failed to find version information, make sure \"%1\" is installed and works properly" ).arg( q ) ;
+			logger.add( errMsg,id ) ;
 		}else{
-			list.append( QObject::tr( "Found version" ) + ": " + s ) ;
+			list.append( QObject::tr( "Found version" ) + ": " + sslVersion ) ;
 
 			if( utility::cliArguments::debug() ){
 
 				for( const auto& it : list ){
 
-					e.add( it,id ) ;
+					logger.add( it,id ) ;
 				}
 			}
 		}
@@ -202,9 +200,25 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 {
 	if( p.finished() ){
 
+		if( p.success() && !md.writeFailed ){
+
+			auto data = p.data() ;
+
+			if( !data.isEmpty() ){
+
+				md.hashCalculator->addData( data ) ;
+
+				if( !md.file.write( data ) ){
+
+					md.writeFailed = true ;
+					md.writeError = md.file.handle().errorString() ;
+				}
+			}
+		}
+
 		md.file.close() ;
 
-		if( p.success() ){			
+		if( p.success() && !md.writeFailed ){
 
 			if( md.hash.isEmpty() ){
 
@@ -232,6 +246,13 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 					m_tabManager.enableAll() ;
 				}
 			}
+		}else if( md.writeFailed ){
+
+			md.status.done() ;
+
+			this->post( m_appName,QObject::tr( "Download Failed" ) + ": " + md.writeError,md.id ) ;
+
+			m_tabManager.enableAll() ;
 		}else{
 			md.status.done() ;
 
@@ -242,9 +263,16 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 	}else{
 		auto data = p.data() ;
 
-		md.hashCalculator->addData( data ) ;
+		if( !md.writeFailed && !data.isEmpty() ){
 
-		md.file.write( data ) ;
+			md.hashCalculator->addData( data ) ;
+
+			if( !md.file.write( data ) ){
+
+				md.writeFailed = true ;
+				md.writeError = md.file.handle().errorString() ;
+			}
+		}
 
 		auto speed = md.speed.calculate( p ) ;
 
@@ -313,6 +341,7 @@ void networkAccess::emDownloader1( networkAccess::updateMDOptions md,const utils
 					for( const auto& it : e ){
 
 						grandParent.failedToRename( name,path1,path2,it,id ) ;
+
 					}
 				}
 				void setParent( meaw * p )
@@ -327,7 +356,15 @@ void networkAccess::emDownloader1( networkAccess::updateMDOptions md,const utils
 			{
 				auto mm = m_md.name ;
 
-				m_extractedPath = m_md.tmpPath + "/" + mm.mid( 0,mm.size() - 4 ) ;
+				if( mm.endsWith( ".zip",Qt::CaseInsensitive ) ){
+
+					mm.chop( 4 ) ;
+				}
+
+				if( !mm.isEmpty() ){
+
+					m_extractedPath = m_md.tmpPath + "/" + mm ;
+				}
 			}
 			const QString& errMsg()
 			{
@@ -335,6 +372,13 @@ void networkAccess::emDownloader1( networkAccess::updateMDOptions md,const utils
 			}
 			bool bg()
 			{
+				if( m_extractedPath.isEmpty() ){
+
+					m_status = QObject::tr( "Invalid archive name" ) ;
+
+					return false ;
+				}
+
 				m_status = utility::rename( m_extractedPath,m_md.finalPath ) ;
 
 				return m_status.isEmpty() ;
@@ -406,6 +450,7 @@ void networkAccess::emDownloader( networkAccess::updateMDOptions md,const utils:
 				for( const auto& it : e ){
 
 					grandParent.failedToRemove( name,path,it,id ) ;
+
 				}
 			}
 			void setParent( meaw * p )
@@ -415,8 +460,8 @@ void networkAccess::emDownloader( networkAccess::updateMDOptions md,const utils:
 		private:
 			meaw * m_parent ;
 		} ;
-		meaw( networkAccess::updateMDOptions m,const utils::qprocess::outPut& s,const networkAccess& n ) :
-			m_md( m.move() ),m_outPut( s ),m_parent( n )
+		meaw( networkAccess::updateMDOptions m,const utils::qprocess::outPut& out,const networkAccess& n ) :
+			m_md( m.move() ),m_outPut( out ),m_parent( n )
 		{
 		}
 		bool bg()
@@ -546,8 +591,8 @@ void networkAccess::extractMediaDownloader( networkAccess::updateMDOptions md ) 
 		private:
 			meaw * m_parent ;
 		} ;
-		meaw( const networkAccess& na,networkAccess::updateMDOptions md ) :
-			m_parent( na ),m_md( md.move() )
+		meaw( const networkAccess& na,networkAccess::updateMDOptions opts ) :
+			m_parent( na ),m_md( opts.move() )
 		{
 		}
 		bool bg()
@@ -562,7 +607,29 @@ void networkAccess::extractMediaDownloader( networkAccess::updateMDOptions md ) 
 		}
 		void fg()
 		{
+			if( !m_status.isEmpty() ){
+
+				m_md.status.done() ;
+
+				m_parent.m_tabManager.enableAll() ;
+
+				return ;
+			}
+
 			auto exe = m_parent.m_ctx.Engines().findExecutable( "bsdtar.exe" ) ;
+
+			if( exe.isEmpty() ){
+
+				auto msg = QObject::tr( "Failed To Extract" ) + ": " + QObject::tr( "Failed To Find \"bsdtar.exe\" Executable" ) ;
+
+				m_parent.post( m_parent.m_appName,msg,m_md.id ) ;
+
+				m_md.status.done() ;
+
+				m_parent.m_tabManager.enableAll() ;
+
+				return ;
+			}
 
 			auto args = QStringList{ "-x","-f",m_md.tmpFile,"-C",m_md.tmpPath } ;
 
@@ -656,6 +723,7 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 
 			return this->download( opts.move() ) ;
 		}
+
 	}
 
 	auto m = QObject::tr( "Failed To Parse Data From: %1" ).arg( engine.downloadUrl() ) ;
@@ -669,6 +737,7 @@ void networkAccess::download( const QByteArray& data,networkAccess::Opts opts ) 
 	engine.setBroken() ;
 
 	this->printVersion( opts.move(),false ) ;
+
 }
 
 void networkAccess::download( engines::Iterator e,networkAccess::reportDone rd ) const
@@ -699,9 +768,9 @@ void networkAccess::download( engines::Iterator e,networkAccess::reportDone rd )
 
 			iter.repordFailed() ;
 
-			auto m = QObject::tr( "Failed to download, Following path can not be created: " ) ;
+			auto msg = QObject::tr( "Failed to download, Following path can not be created: " ) ;
 
-			this->post( engine.name(),m + path,id ) ;
+			this->post( engine.name(),msg + path,id ) ;
 
 			return ;
 		}
@@ -757,6 +826,8 @@ void networkAccess::download( networkAccess::Opts opts ) const
 		auto d = "Online File Name: " + engine.urlFileName( opts.metadata.version() ) ;
 		auto s = utility::barLine() ;
 
+		opts.reportFailed() ;
+
 		opts.networkError.add( s,a,b,c,d,s ) ;
 
 		return this->finished( opts.move() ) ;
@@ -780,9 +851,13 @@ void networkAccess::download( networkAccess::Opts opts ) const
 
 		this->post( engine.name(),m,opts.id ) ;
 
-		opts.reportDone() ;
+		m_tabManager.enableAll() ;
 
-		m_ctx.TabManager().enableAll() ;
+		opts.reportFailed() ;
+
+		engine.setBroken() ;
+
+		this->printVersion( opts.move(),true ) ;
 	}
 }
 
@@ -792,9 +867,25 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 
 	if( p.finished() ){
 
+		if( p.success() && !opts.writeFailed ){
+
+			auto data = p.data() ;
+
+			if( !data.isEmpty() ){
+
+				opts.hashCalculator->addData( data ) ;
+
+				if( !opts.file.write( data ) ){
+
+					opts.writeFailed = true ;
+					opts.writeError = opts.file.handle().errorString() ;
+				}
+			}
+		}
+
 		opts.file.close() ;
 
-		if( p.success() ){
+		if( p.success() && !opts.writeFailed ){
 
 			if( opts.metadata.hash().isEmpty() ){
 
@@ -813,6 +904,11 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 					opts.networkError.setbadDownload() ;
 				}
 			}
+		}else if( opts.writeFailed ){
+
+			opts.reportFailed() ;
+
+			opts.networkError = QObject::tr( "Download Failed" ) + ": " + opts.writeError ;
 		}else{
 			opts.reportFailed() ;
 
@@ -823,9 +919,16 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 	}else{
 		auto data = p.data() ;
 
-		opts.hashCalculator->addData( data ) ;
+		if( !opts.writeFailed && !data.isEmpty() ){
 
-		opts.file.write( data ) ;
+			opts.hashCalculator->addData( data ) ;
+
+			if( !opts.file.write( data ) ){
+
+				opts.writeFailed = true ;
+				opts.writeError = opts.file.handle().errorString() ;
+			}
+		}
 
 		auto speed = opts.speed.calculate( p ) ;
 
@@ -922,6 +1025,7 @@ void networkAccess::extractArchiveOuput1( networkAccess::Opts opts ) const
 				for( const auto& it : e ){
 
 					grandParent.failedToRename( name,status.src(),status.dst(),it,id ) ;
+
 				}
 			}
 			void setParent( meaw * p )
@@ -1000,7 +1104,9 @@ void networkAccess::extractArchiveOuput( networkAccess::Opts opts,
 
 			this->extractArchiveOuput1( opts.move() ) ;
 		}else{
-			QFile f( opts.exeBinPath ) ;
+			auto exe = engine.updateCmdPath( m_ctx.logger(),opts.exeBinPath ) ;
+
+			QFile f( exe.isEmpty() ? opts.exeBinPath : exe ) ;
 
 			f.setPermissions( f.permissions() | QFileDevice::ExeOwner ) ;
 
@@ -1049,6 +1155,35 @@ void networkAccess::hashDoNotMatch( const QString& hash1,const QString& hash2,in
 	this->post( m_appName,utility::barLine(),id ) ;
 }
 
+static bool findArchiveExtractor( const Context& ctx,
+				  const QString& filePath,
+				  const QString& tempPath,
+				  QString& extractorExe,
+				  QStringList& extractorArgs )
+{
+	if( utility::platformIsWindows() ){
+
+		extractorExe = ctx.Engines().findExecutable( "bsdtar.exe" ) ;
+		extractorArgs = QStringList{ "-x","-f",filePath,"-C",tempPath } ;
+	}else{
+		extractorExe = ctx.Engines().findExecutable( "bsdtar" ) ;
+
+		if( extractorExe.isEmpty() ){
+
+			extractorExe = ctx.Engines().findExecutable( "unzip" ) ;
+
+			if( !extractorExe.isEmpty() ){
+
+				extractorArgs = QStringList{ filePath,"-d",tempPath } ;
+			}
+		}else{
+			extractorArgs = QStringList{ "-x","-f",filePath,"-C",tempPath } ;
+		}
+	}
+
+	return !extractorExe.isEmpty() ;
+}
+
 void networkAccess::extractArchive1( networkAccess::Opts opts ) const
 {
 	const engines::engine& engine = opts.engine() ;
@@ -1056,27 +1191,7 @@ void networkAccess::extractArchive1( networkAccess::Opts opts ) const
 	QStringList extractorArgs ;
 	QString extractorExe ;
 
-	if( utility::platformIsWindows() ){
-
-		extractorExe = m_ctx.Engines().findExecutable( "bsdtar.exe" ) ;
-		extractorArgs = QStringList{ "-x","-f",opts.filePath,"-C",opts.tempPath } ;
-	}else{
-		extractorExe = m_ctx.Engines().findExecutable( "bsdtar" ) ;
-
-		if( extractorExe.isEmpty() ){
-
-			extractorExe = m_ctx.Engines().findExecutable( "unzip" ) ;
-
-			if( !extractorExe.isEmpty() ){
-
-				extractorArgs = QStringList{ opts.filePath,"-d",opts.tempPath } ;
-			}
-		}else{
-			extractorArgs = QStringList{ "-x","-f",opts.filePath,"-C",opts.tempPath } ;
-		}
-	}
-
-	if( extractorExe.isEmpty() ){
+	if( !findArchiveExtractor( m_ctx,opts.filePath,opts.tempPath,extractorExe,extractorArgs ) ){
 
 		auto m = QObject::tr( "Failed To Extract" ) ;
 
@@ -1092,6 +1207,7 @@ void networkAccess::extractArchive1( networkAccess::Opts opts ) const
 
 		this->post( engine.name(),m + ": " + mm,opts.id ) ;
 
+		opts.reportFailed() ;
 		engine.setBroken() ;
 		this->printVersion( opts.move(),true ) ;
 	}else{
@@ -1112,6 +1228,15 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 
 	this->post( engine.name(),mm,opts.id ) ;
 
+	QStringList extractorArgs ;
+	QString extractorExe ;
+
+	if( !findArchiveExtractor( m_ctx,opts.filePath,opts.tempPath,extractorExe,extractorArgs ) ){
+
+		this->extractArchive1( opts.move() ) ;
+		return ;
+	}
+
 	if( engine.archiveContainsFolder() ){
 
 		class meaw
@@ -1127,7 +1252,7 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 				{
 					auto& grandParent = m_parent->m_parent ;
 
-					auto& opts = m_parent->m_opts ;
+					auto& o = m_parent->m_opts ;
 
 					const auto& path = m_parent->m_status.path() ;
 
@@ -1135,7 +1260,8 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 
 						engines::engine::baseEngine::removeFilesStatus m( path,it ) ;
 
-						grandParent.failedToRemove( opts.engine().name(),m,opts.id ) ;
+						grandParent.failedToRemove( o.engine().name(),m,o.id ) ;
+
 					}
 				}
 				void setParent( meaw * p )
@@ -1145,8 +1271,8 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 			private:
 				meaw * m_parent ;
 			} ;
-			meaw( networkAccess::Opts opts,const networkAccess& n ) :
-				m_opts( opts.move() ),
+			meaw( networkAccess::Opts o,const networkAccess& n ) :
+				m_opts( o.move() ),
 				m_parent( n )
 			{
 			}
@@ -1162,7 +1288,14 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 			}
 			void fg()
 			{
-				m_parent.extractArchive1( m_opts.move() ) ;
+				if( m_status.success() ){
+
+					m_parent.extractArchive1( m_opts.move() ) ;
+				}else{
+					m_opts.reportFailed() ;
+					m_opts.engine().setBroken() ;
+					m_parent.printVersion( m_opts.move(),true ) ;
+				}
 			}
 			void set()
 			{
@@ -1193,8 +1326,8 @@ void networkAccess::extractArchive( networkAccess::Opts opts ) const
 }
 
 void networkAccess::post( const QString& engineName,const QString& m,int id ) const
-{	
-	m_ctx.logger().add( [ engineName,&m ]( Logger::Data& s,int id,bool ){
+{
+	m_ctx.logger().add( [ engineName,&m ]( Logger::Data& s,int logId,bool ){
 
 		auto e = m.toUtf8() ;
 
@@ -1204,32 +1337,32 @@ void networkAccess::post( const QString& engineName,const QString& m,int id ) co
 
 		if( s.isEmpty() ){
 
-			s.add( "[media-downloader] " + e,id ) ;
+			s.add( "[media-downloader] " + e,logId ) ;
 
 		}else if( e == "..." ){
 
-			auto m = s.getData( id ) ;
+			auto data = s.getData( logId ) ;
 
-			if( m ){
+			if( data ){
 
-				m.replaceLast( m.lastText() + " ..." ) ;
+				data.replaceLast( data.lastText() + " ..." ) ;
 			}
 
 		}else if( e.startsWith( prefix ) ){
 
-			auto m = s.getData( id ) ;
+			auto data = s.getData( logId ) ;
 
-			if( m ){
+			if( data ){
 
-				if( m.lastText().startsWith( "[media-downloader] " + prefix ) ){
+				if( data.lastText().startsWith( "[media-downloader] " + prefix ) ){
 
-					m.removeLast() ;
+					data.removeLast() ;
 				}
 			}
 
-			s.add( "[media-downloader] " + e,id ) ;
+			s.add( "[media-downloader] " + e,logId ) ;
 		}else{
-			s.add( "[media-downloader] " + e,id ) ;
+			s.add( "[media-downloader] " + e,logId ) ;
 		}
 	},id ) ;
 }
@@ -1261,22 +1394,19 @@ networkAccess::report::~report()
 
 void networkAccess::downloadSpeed::setInitialTimeStamp()
 {
-	m_initialTimeStamp = this->currentSecsSinceEpoch() ;
+	m_initialTimeStamp = std::chrono::steady_clock::now() ;
+	m_timeStampSet = true ;
 }
 
-qint64 networkAccess::downloadSpeed::currentSecsSinceEpoch()
+qint64 networkAccess::downloadSpeed::elapsedTime() const
 {
-	/*
-	 * We can not use QDateTime::currentSecsSinceEpoch() because it was
-	 * introduced in Qt 5.8 and we support earlier versions.
-	 */
-	auto now = std::chrono::system_clock::now() ;
-	return static_cast< qint64 >( std::chrono::system_clock::to_time_t( now ) ) ;
-}
+	if( !m_timeStampSet ){
 
-qint64 networkAccess::downloadSpeed::elapsedTime()
-{
-	return this->currentSecsSinceEpoch() - m_initialTimeStamp ;
+		return 0 ;
+	}
+
+	auto now = std::chrono::steady_clock::now() ;
+	return std::chrono::duration_cast< std::chrono::seconds >( now - m_initialTimeStamp ).count() ;
 }
 
 QString networkAccess::downloadSpeed::calculate( const utils::network::progress& p )
@@ -1288,20 +1418,26 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 
 	if( e > 0 ){
 
-		qint64 dataSpeed = received / e ;
+		auto m = received / e ;
 
-		m_dataSpeed = m_locale.formattedDataSize( dataSpeed ) + "/s" ;
+		m_dataSpeed = m_locale.formattedDataSize( m ) + "/s" ;
 
-		auto time = this->timeToString( e ) ;
+		if( e < 60 ){
 
-		if( totalSize <= 0 || dataSpeed <= 0 ){
+			m_dataSpeed += " in " + QString::number( e ) + "s" ;
 
-			m_dataSpeed += QString( ", time: %1" ).arg( time ) ;
+		}else if( e < 60 * 60 ){
+
+			auto a = QString::number( e / 60 ) ;
+			auto b = QString::number( e % 60 ) ;
+
+			m_dataSpeed += " in " + a + "m:" + b + "s" ;
 		}else{
-			auto remaining = totalSize > received ? ( totalSize - received ) : 0 ;
-			auto eta       = this->timeToString( remaining / dataSpeed ) ;
+			auto h = QString::number( e / 3600 ) ;
+			auto a = QString::number( ( e % 3600 ) / 60 ) ;
+			auto b = QString::number( e % 60 ) ;
 
-			m_dataSpeed += QString( ", time: %1, eta: %2" ).arg( time,eta ) ;
+			m_dataSpeed += " in " + h + "h:" + a + "m:" + b + "s" ;
 		}
 	}
 
@@ -1321,29 +1457,6 @@ QString networkAccess::downloadSpeed::calculate( const utils::network::progress&
 			percentage = "100" ;
 		}
 
-		QString str = "%1 / %2 (%3%), speed: %4" ;
-
-		return str.arg( current,size,percentage,m_dataSpeed ) ;
-	}
-}
-
-QString networkAccess::downloadSpeed::timeToString( qint64 e )
-{
-	if( e < 60 ){
-
-		return QString::number( e ) + "s" ;
-
-	}else if( e < 3600 ){
-
-		auto minutes = QString::number( e / 60 ) ;
-		auto seconds = QString::number( e % 60 ) ;
-
-		return minutes + "m:" + seconds + "s" ;
-	}else{
-		auto hours   = QString::number( e / 3600 ) ;
-		auto minutes = QString::number( ( e % 3600 ) / 60 ) ;
-		auto seconds = QString::number( ( e % 3600 ) % 60 ) ;
-
-		return hours + "h:" + minutes + "m:" + seconds + "s" ;
+		return QString( "%1 / %2, %3% at %4" ).arg( current,size,percentage,m_dataSpeed ) ;
 	}
 }
