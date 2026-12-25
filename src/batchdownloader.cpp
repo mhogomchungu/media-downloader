@@ -221,6 +221,9 @@ batchdownloader::batchdownloader( const Context& ctx ) :
 
 	connect( m_ui.pbBDCancel,&QPushButton::clicked,[ this ](){
 
+		m_cancelGeneration++ ;
+		m_cancelledRows.clear() ;
+		m_queuedSingleDownloads.clear() ;
 		m_terminator.terminateAll( m_table.get() ) ;
 	} ) ;
 
@@ -453,6 +456,7 @@ void batchdownloader::showCustomContext()
 
 	connect( ac,&QAction::triggered,[ this,row ](){
 
+		m_cancelledRows.insert( row ) ;
 		m_terminator.terminate( row ) ;
 	} ) ;
 
@@ -575,9 +579,11 @@ void batchdownloader::showCustomContext()
 
 				if( visible && highlighted && !isRunning && ( !m || forceDownload ) ){
 
-					this->downloadSingle( engine,row,forceDownload ) ;
+					m_queuedSingleDownloads.push_back( { &engine,row,forceDownload } ) ;
 				}
-			}			
+			}
+
+			this->startQueuedSingleDownloads() ;
 		} ) ;
 	} ) ;
 
@@ -762,15 +768,73 @@ void batchdownloader::downloadItem( const engines::engine& engine,int row )
 	}
 }
 
+int batchdownloader::populateItemRow( Items::entry s )
+{
+	auto row = this->addItemUi( m_defaultVideoThumbnail,-1,false,s.toJsonDoc() ) ;
+
+	auto ss = m_ctx.TabManager().Configure().getEngineNameFromUrlManager( s.url ) ;
+
+	if( !ss.isEmpty() ){
+
+		s.engineName = ss ;
+	}
+
+	if( s.engineName.isEmpty() ){
+
+		this->setDefaultEngineAndOptions( s ) ;
+	}
+
+	m_table.setUiText( s.uiText,row ) ;
+	m_table.setEngineName( s.engineName,row ) ;
+	m_table.setExtraDownloadOptions( s.downloadExtraOptions,row ) ;
+
+	if( s.downloadOptions.isEmpty() ){
+
+		m_ctx.TabManager().Configure().setDownloadOptions( row,m_table ) ;
+	}else{
+		m_table.setDownloadingOptions( s.downloadOptions,row ) ;
+	}
+
+	return row ;
+}
+
+void batchdownloader::startQueuedSingleDownloads()
+{
+	auto maxConcurrent = static_cast< int >( m_settings.maxConcurrentDownloads() ) ;
+
+	while( !m_queuedSingleDownloads.empty() && m_table.numberCurrentlyRunning() < maxConcurrent ){
+
+		auto item = m_queuedSingleDownloads.front() ;
+		m_queuedSingleDownloads.pop_front() ;
+
+		if( item.row < 0 || item.row >= m_table.rowCount() ){
+
+			continue ;
+		}
+
+		const auto& e = m_table.runningState( item.row ) ;
+		auto isRunning = reportFinished::finishedStatus::running( e ) ;
+		auto finished  = reportFinished::finishedStatus::finishedWithSuccess( e ) ;
+
+		if( !isRunning && ( !finished || item.forceDownload ) ){
+
+			this->downloadSingle( *item.engine,item.row,item.forceDownload ) ;
+		}
+	}
+}
+
 void batchdownloader::downloadAddItems( ItemEntries s )
 {
 	if( s.hasNext() ){
 
 		auto e = s.next() ;
 
-		auto row = this->addItemUi( m_defaultVideoThumbnail,-1,false,e.url ) ;
+		if( !m_table.hasUrl( e.url ) ){
 
-		this->downloadItem( s.engine(),row ) ;
+			auto row = this->populateItemRow( std::move( e ) ) ;
+
+			this->downloadItem( s.engine(),row ) ;
+		}
 
 		emit this->downloadAddItemsSignal( s ) ;
 
@@ -1127,36 +1191,11 @@ void batchdownloader::addItemToUi( const engines::engine& engine,Items::entry s 
 		return ;
 	}
 
-	auto row = this->addItemUi( m_defaultVideoThumbnail,-1,false,s.toJsonDoc() ) ;
-
-	auto ss = m_ctx.TabManager().Configure().getEngineNameFromUrlManager( s.url ) ;
-
-	if( !ss.isEmpty() ){
-
-		s.engineName = ss ;
-	}
-
-	if( s.engineName.isEmpty() ){
-
-		this->setDefaultEngineAndOptions( s ) ;
-	}
-
-	m_table.setUiText( s.uiText,row ) ;
-	m_table.setEngineName( s.engineName,row ) ;
-	m_table.setExtraDownloadOptions( s.downloadExtraOptions,row ) ;
-
-	if( s.downloadOptions.isEmpty() ){
-
-		m_ctx.TabManager().Configure().setDownloadOptions( row,m_table ) ;
-	}else{
-		m_table.setDownloadingOptions( s.downloadOptions,row ) ;
-	}
+	auto row = this->populateItemRow( std::move( s ) ) ;
 
 	auto e = static_cast< int >( m_settings.maxConcurrentDownloads() ) ;
 
-	auto m = m_table.totalRunningRecursively() ;
-
-	if( m > 0 && m < e ){
+	if( m_table.totalRunningRecursively() > 0 && m_table.numberCurrentlyRunning() < e ){
 
 		this->downloadRecursively( engine,row ) ;
 	}
@@ -1393,7 +1432,12 @@ void batchdownloader::setVisibleWidgetOverMainTable( bool e )
 
 		this->disableAll() ;
 	}else{
-		this->enableAll() ;
+		if( m_table.noneAreRunning() ){
+
+			this->enableAll() ;
+		}else{
+			this->disableWhileDownloading() ;
+		}
 	}
 
 	m_ui.labelWidgetOverMainTable->setVisible( e ) ;
@@ -1408,15 +1452,20 @@ void batchdownloader::setVisibleWidgetOverMainTable( bool e )
 
 		if( e ){
 
-			const auto& m = m_table.entryAt( m_widgetOverMainTable.row() ).fileNames ;
+			auto row = m_widgetOverMainTable.row() ;
 
-			if( m.size() ){
+			if( row >= 0 && row < m_table.rowCount() ){
 
-				m_ui.plainTextEditBD->clear() ;
+				const auto& m = m_table.entryAt( row ).fileNames ;
 
-				m_ui.plainTextEditBD->appendPlainText( m[ 0 ] ) ;
+				if( m.size() ){
 
-				m_ui.plainTextEditBD->moveCursor( QTextCursor::End ) ;
+					m_ui.plainTextEditBD->clear() ;
+
+					m_ui.plainTextEditBD->appendPlainText( m[ 0 ] ) ;
+
+					m_ui.plainTextEditBD->moveCursor( QTextCursor::End ) ;
+				}
 			}
 
 			m_ui.plainTextEditBD->setFocus() ;
@@ -1451,6 +1500,11 @@ void batchdownloader::setVisibleWidgetOverMainTable( bool e )
 
 void batchdownloader::renameFile( int row )
 {
+	if( row < 0 || row >= m_table.rowCount() ){
+
+		return ;
+	}
+
 	const auto& fn = m_table.entryAt( row ).fileNames ;
 
 	if( fn.size() ){
@@ -1474,7 +1528,7 @@ void batchdownloader::renameFile( int row )
 
 void batchdownloader::setTimeIntervals( int row )
 {
-	if( row != -1 ){
+	if( row >= 0 && row < m_table.rowCount() ){
 
 		auto a = m_ui.lineEditStartTimeInterval->text() ;
 		auto b = m_ui.lineEditEndTimeInterval->text() ;
@@ -1897,7 +1951,7 @@ void batchdownloader::parseDataFromObject( Items& items,const QJsonObject& obj,c
 		} ;
 
 		auto a = "url" ;
-		auto b = "uploadDate" ;
+		auto b = "upload_date" ;
 
 		this->dataFromFile( items,{ array,a,b },function ) ;
 	}else{
@@ -1909,7 +1963,7 @@ void batchdownloader::parseDataFromObject( Items& items,const QJsonObject& obj,c
 		auto function = []( const QJsonValue& e ){
 
 			using tt = engines::engine::baseEngine::timer ;
-			return tt::duration( e.toInt() * 1000 ) ;
+			return tt::duration( static_cast< qint64 >( e.toInt() ) * 1000 ) ;
 		} ;
 
 		if( !array.isEmpty() ){
@@ -2109,8 +2163,19 @@ void batchdownloader::showThumbnail( const engines::engine& engine,
 		{
 			return utility::addData( e ) ;
 		}
-		void done( engines::ProcessExitState,const std::vector< QByteArray >& )
+		void done( engines::ProcessExitState st,const std::vector< QByteArray >& )
 		{
+			if( st.cancelled() ){
+
+				if( m_parent.m_table.noneAreRunning() ){
+
+					m_parent.enableAll() ;
+					m_parent.m_ui.pbBDCancel->setEnabled( false ) ;
+				}
+
+				return ;
+			}
+
 			auto enableAll = false ;
 
 			auto data = m_logger.data() ;
@@ -2774,25 +2839,28 @@ void batchdownloader::addItemUi( int index,bool enableAll,const utility::MediaEn
 
 void batchdownloader::networkData( utility::networkReply m )
 {
-	QPixmap pixmap ;
+	if( m.index() >= 0 && m.index() < m_table.rowCount() ){
 
-	if( m.success() && pixmap.loadFromData( m.data() ) ){
+		QPixmap pixmap ;
 
-		auto a = settings::tabName::batch ;
+		if( m.success() && pixmap.loadFromData( m.data() ) ){
 
-		auto w = m_settings.thumbnailWidth( a ) ;
-		auto h = m_settings.thumbnailHeight( a ) ;
+			auto a = settings::tabName::batch ;
 
-		auto p = pixmap.scaled( w,h ) ;
+			auto w = m_settings.thumbnailWidth( a ) ;
+			auto h = m_settings.thumbnailHeight( a ) ;
 
-		this->addItemUi( p,m.index(),m_table,m_ui,m.media() ) ;
-	}else{
-		auto& p = m_defaultVideoThumbnail ;
+			auto p = pixmap.scaled( w,h ) ;
 
-		this->addItemUi( p,m.index(),m_table,m_ui,m.media() ) ;
+			this->addItemUi( p,m.index(),m_table,m_ui,m.media() ) ;
+		}else{
+			auto& p = m_defaultVideoThumbnail ;
+
+			this->addItemUi( p,m.index(),m_table,m_ui,m.media() ) ;
+		}
+
+		this->setDownloadingOptions( m.index(),m_table ) ;
 	}
-
-	this->setDownloadingOptions( m.index(),m_table ) ;
 
 	if( m_table.noneAreRunning() ){
 
@@ -2948,15 +3016,21 @@ void batchdownloader::download( const engines::engine& engine )
 
 			for( int s = 0 ; s < m_parent.m_table.rowCount() ; s++ ){
 
-				if( !m_parent.m_table.finishedWithSuccess( s ) ){
+				if( !m_parent.m_table.runningOrFinishedWithSuccess( s ) ){
 
 					v.emplace_back( s ) ;
 				}
 			}
 
 			auto mm = m_parent.m_settings.maxConcurrentDownloads() ;
+			auto running = static_cast< size_t >( m_parent.m_table.numberCurrentlyRunning() ) ;
 
-			auto s = std::min( mm,v.size() ) ;
+			if( running >= mm ){
+
+				return ;
+			}
+
+			auto s = std::min( mm - running,v.size() ) ;
 
 			for( size_t m = 0 ; m < s ; m++ ){
 
@@ -3010,6 +3084,8 @@ void batchdownloader::reportFinishedStatus( const reportFinished& f,
 			m_ctx.mainWindow().notifyOnDownloadComplete( m[ 0 ] ) ;
 		}
 	}
+
+	this->startQueuedSingleDownloads() ;
 
 	if( m_table.noneAreRunning() ){
 

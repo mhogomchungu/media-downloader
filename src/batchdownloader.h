@@ -23,6 +23,10 @@
 #include <QStringList>
 #include <QMenu>
 #include <QHash>
+#include <QPointer>
+#include <QSet>
+
+#include <deque>
 
 #include "settings.h"
 #include "utility.h"
@@ -56,7 +60,10 @@ public:
 		}
 		entry( QJsonObject o ) : obj( std::move( o ) ),
 			url( obj.value( "webpage_url" ).toString() ),
-			uiText( obj.value( "uiText" ).toString() + "\n" + url ),
+			uiText( [ & ](){
+				auto s = obj.value( "uiText" ).toString() ;
+				return s.isEmpty() ? url : s + "\n" + url ;
+			}() ),
 			title( obj.value( "title" ).toString() ),
 			engineName( obj.value( "engineName" ).toString() ),
 			downloadOptions( obj.value( "downloadOptions" ).toString() ),
@@ -375,6 +382,8 @@ private:
 	void addToList( const QString&,const downloadOpts& ) ;
 	void downloadAddItems( ItemEntries ) ;
 	void downloadItem( const engines::engine&,int ) ;
+	int populateItemRow( Items::entry ) ;
+	void startQueuedSingleDownloads() ;
 	void download( const engines::engine& ) ;
 	void downloadSingle( const engines::engine&,int,bool ) ;
 	void downloadRecursively( const engines::engine&,int ) ;
@@ -493,21 +502,45 @@ private:
 		private:
 			void retryDownload()
 			{
-				auto& parent = m_parent ;
+				QPointer< batchdownloader > self( &m_parent ) ;
 				const auto& engine = m_engine ;
 				auto index = m_index ;
 				auto recursive = m_recursive ;
 				auto forceDownload = m_forceDownload ;
+				auto cancelGen = m_parent.m_cancelGeneration ;
+				auto url = m_parent.m_table.url( index ) ;
 
-				utility::postEvent( [ &parent,&engine,index,recursive,forceDownload ](){
+				utility::postEvent( [ self,&engine,index,recursive,forceDownload,cancelGen,url ](){
 
-					if( index >= 0 && index < parent.m_table.rowCount() ){
+					if( !self ){
+
+						return ;
+					}
+
+					const bool validRow = index >= 0 &&
+							      index < self->m_table.rowCount() &&
+							      self->m_table.url( index ) == url ;
+
+					if( self->m_cancelGeneration != cancelGen || self->m_cancelledRows.remove( index ) ){
+
+						if( validRow ){
+
+							self->m_table.setRetriedShortName( index,false ) ;
+							engines::ProcessExitState st( true,-1,0,engines::ProcessExitState::ExitStatus::NormalExit ) ;
+							reportFinished::finishedStatus s{ index,reportFinished::finishedStatus::state::cancelled,st } ;
+							emit self->reportFStatus( reportFinished( engine,s ),{} ) ;
+						}
+
+						return ;
+					}
+
+					if( validRow ){
 
 						if( recursive ){
 
-							parent.downloadRecursively( engine,index ) ;
+							self->downloadRecursively( engine,index ) ;
 						}else{
-							parent.downloadSingle( engine,index,forceDownload ) ;
+							self->downloadSingle( engine,index,forceDownload ) ;
 						}
 					}
 				} ) ;
@@ -535,6 +568,8 @@ private:
 		auto logs   = m_settings.getLogsLimits() ;
 
 		auto logger = make_loggerBatchDownloader( engine.filter( id ),ll,updater,error,id,logs ) ;
+
+		m_cancelledRows.remove( index ) ;
 
 		m_table.setStateAsRunning( index,downloadRecursively ) ;
 
@@ -608,8 +643,8 @@ private:
 			return m_show ;
 		}
 	private:
-		int m_row ;
-		bool m_show ;
+		int m_row = -1 ;
+		bool m_show = false ;
 	} ;
 
 	class initEvent
@@ -829,6 +864,15 @@ private:
 	initEvent m_initEvent ;
 	subtitlesTimer m_subtitlesTimer ;
 	bool m_initDone = false ;
+	quint64 m_cancelGeneration = 0 ;
+	QSet< int > m_cancelledRows ;
+	struct queuedSingle
+	{
+		const engines::engine * engine ;
+		int row ;
+		bool forceDownload ;
+	} ;
+	std::deque< queuedSingle > m_queuedSingleDownloads ;
 };
 
 #endif
