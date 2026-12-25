@@ -6,4 +6,4 @@ Comment=A Qt based GUI frontend to yt-dlp, gallery-dl, lux, svtplay-dl and other
 Icon=io.github.mhogomchungu.media-downloader
 Exec=io.github.mhogomchungu.media-downloader
 StartupWMClass=io.github.mhogomchungu.media-downloader
-Categories=Network;Qt
+Categories=Network;Qt;
