@@ -23,13 +23,14 @@
 #include "networkAccess.h"
 #include "utility.h"
 #include "themes.h"
-#include "mainwindow.h"
 #include "versionInfo.h"
 
 #include <array>
 
 #include <QFileDialog>
 #include <QFile>
+#include <QPointer>
+#include <QSaveFile>
 #include <QDesktopServices>
 #include <QClipboard>
 #include <QSignalBlocker>
@@ -63,6 +64,7 @@ configure::configure( const Context& ctx ) :
 
 	this->confirmResetMakeVisible( false ) ;
 	this->setVisibilityEditConfigFeature( false ) ;
+	m_ui.cbDenoEnableAutoDownload->setChecked( m_settings.denoEnableAutoDownload() ) ;
 
 	auto scaleFactor = QString::number( m_settings.highDpiScalingFactorValue() ) ;
 
@@ -964,8 +966,9 @@ void configure::clearStuff()
 	{
 	public:
 		meaw( configure& s ) :
-			m_parent( s ),
-			m_basePath( m_parent.m_ctx.Engines().engineDirPaths().basePath() )
+			m_parent( &s ),
+			m_settings( s.m_ctx.Settings() ),
+			m_basePath( s.m_ctx.Engines().engineDirPaths().basePath() )
 		{
 		}
 		void bg()
@@ -976,15 +979,17 @@ void configure::clearStuff()
 
 			}else if( utility::platformisFlatPak() ){
 
-				m_parent.clearFlatpakTmpFiles( m_basePath ) ;
+				configure::clearFlatpakTmpFiles( m_basePath ) ;
 
-				auto& s = m_parent.m_ctx.Settings() ;
-				s.flatpakIntance().getVLC().checkAvailability() ;
+				m_settings.flatpakIntance().getVLC().checkAvailability() ;
 			}
 		}
 		void fg()
 		{
-			m_parent.checkExtensionUpdate() ;
+			if( m_parent && !m_parent->m_exiting ){
+
+				m_parent->checkExtensionUpdate() ;
+			}
 		}
 	private:
 		void deleteOldUpdatedVersions()
@@ -1011,8 +1016,9 @@ void configure::clearStuff()
 
 			directoryManager::readAll( m_basePath ).forEachFolder( woof( m_basePath ) ) ;
 		}
-		configure& m_parent ;
-		const QString& m_basePath ;
+		QPointer< configure > m_parent ;
+		settings& m_settings ;
+		QString m_basePath ;
 	} ;
 
 	utils::qthread::run( meaw( *this ) ) ;
@@ -1120,8 +1126,6 @@ void configure::populateOptionsTable( const engines::engine& s,int selectRow )
 
 	m_ui.labelConfigureTextEncoding->setText( tr( "Text Encoding" ) ) ;
 
-	m_ui.cbDenoEnableAutoDownload->setChecked( m_settings.denoEnableAutoDownload() ) ;
-
 	if( s.supportingEngine() ){
 
 		if( s.name() == "deno" ){
@@ -1136,6 +1140,7 @@ void configure::populateOptionsTable( const engines::engine& s,int selectRow )
 		return ;
 	}
 
+	m_ui.lineEditConfigureTextEncoding->setVisible( true ) ;
 	m_ui.cbDenoEnableAutoDownload->setVisible( false ) ;
 
 	m_downloadEngineDefaultOptions.forEach( [ &s,this ]( const configure::downloadDefaultOptions::qOpts& opts ){
@@ -1278,6 +1283,7 @@ void configure::engineSetDefaultDownloadOptions( const engines::engine& engine )
 			if( it.opts() == ac->objectName() ){
 
 				m_downloadEngineDefaultOptions.setAsDefault( it.toJson() ) ;
+				m_downloadEngineDefaultOptions.save() ;
 
 				break ;
 			}
@@ -1511,7 +1517,7 @@ void configure::saveOptions()
 
 		if( ok ){
 
-			if( m == 0 ){
+			if( m <= 0 ){
 
 				m_settings.setMaxConcurrentDownloads( 4 ) ;
 			}else{
@@ -1695,6 +1701,8 @@ void configure::resetMenu()
 
 void configure::exiting()
 {
+	m_exiting = true ;
+
 	if( utility::platformisFlatPak() ){
 
 		auto m = m_ctx.Engines().engineDirPaths().basePath() ;
@@ -1706,12 +1714,14 @@ void configure::exiting()
 void configure::enableAll()
 {
 	bool cookieSupported = true ;
+	bool nonSupporting = true ;
 
 	const auto& s = m_engines.getEngineByName( m_ui.cbConfigureEngines->currentText() ) ;
 
 	if( s ){
 
 		cookieSupported = !s->cookieArgument().isEmpty() ;
+		nonSupporting   = !s->supportingEngine() ;
 
 		m_ui.lineEditConfigureCookieBrowserName->setEnabled( cookieSupported ) ;
 		m_ui.lineEditConfigureTextEncoding->setEnabled( s->supportsTextEnconding() ) ;
@@ -1730,7 +1740,7 @@ void configure::enableAll()
 	m_ui.cbConfigureUseSystemEngine->setEnabled( true ) ;
 
 	m_ui.pbOpenExtensionFolder->setEnabled( true ) ;
-	m_ui.labelConfigureOptionsToAdd->setEnabled( true ) ;
+	m_ui.labelConfigureOptionsToAdd->setEnabled( nonSupporting ) ;
 	m_ui.label_3->setEnabled( true ) ;
 	m_ui.label_4->setEnabled( true ) ;
 	m_ui.label_5->setEnabled( true ) ;
@@ -1744,16 +1754,16 @@ void configure::enableAll()
 	m_ui.pbConfigureManageUrl->setEnabled( true ) ;
 	m_ui.lineEditConfigureManageUrl->setEnabled( true ) ;
 	m_ui.lineEditConfigureManageOptions->setEnabled( true ) ;
-	m_ui.lineEditAddDefaultDownloadOption->setEnabled( true ) ;
-	m_ui.tableWidgetEnginesDefaultOptions->setEnabled( true ) ;
-	m_ui.pbAddDefaultDownloadOption->setEnabled( true ) ;
+	m_ui.lineEditAddDefaultDownloadOption->setEnabled( nonSupporting ) ;
+	m_ui.tableWidgetEnginesDefaultOptions->setEnabled( nonSupporting ) ;
+	m_ui.pbAddDefaultDownloadOption->setEnabled( nonSupporting ) ;
 	m_ui.tableWidgetConfigurePresetOptions->setEnabled( true ) ;
 	m_ui.lineEditConfigurePresetOptions->setEnabled( true ) ;
 	m_ui.lineEditConfigureUiName->setEnabled( true ) ;
 	m_ui.labelConfugureUiName->setEnabled( true ) ;
 	m_ui.labelConfigureOptionsPresetOptiions->setEnabled( true ) ;
 	m_ui.pbConfigureAddToPresetList->setEnabled( true ) ;
-	m_ui.pbConfigureEngineDefaultOptions->setEnabled( true ) ;
+	m_ui.pbConfigureEngineDefaultOptions->setEnabled( nonSupporting ) ;
 	m_ui.cbConfigureEngines->setEnabled( true ) ;
 	m_ui.labelConfigureEngines->setEnabled( true ) ;
 	m_ui.pbConfigureSave->setEnabled( true ) ;
@@ -1957,13 +1967,17 @@ configure::presetOptions::presetOptions( const Context& ctx,settings& ) :
 
 void configure::presetOptions::save()
 {
-	QFile f( m_path ) ;
+	QSaveFile f( m_path ) ;
 
-	if( f.open( QIODevice::WriteOnly | QIODevice::Truncate ) ){
+	if( f.open( QIODevice::WriteOnly ) ){
 
 		auto m = utility::formatConfigDataForSaving( m_array,"website" ) ;
+		auto data = QJsonDocument( m ).toJson( QJsonDocument::Indented ) ;
 
-		f.write( QJsonDocument( m ).toJson( QJsonDocument::Indented ) ) ;
+		if( f.write( data ) == data.size() ){
+
+			f.commit() ;
+		}
 	}
 }
 
@@ -2195,13 +2209,17 @@ void configure::downloadDefaultOptions::readNewFormat( const QJsonArray& array )
 
 void configure::downloadDefaultOptions::save()
 {
-	QFile f( m_path ) ;
+	QSaveFile f( m_path ) ;
 
-	if( f.open( QIODevice::WriteOnly | QIODevice::Truncate ) ){
+	if( f.open( QIODevice::WriteOnly ) ){
 
 		auto m = utility::formatConfigDataForSaving( m_array,"engine" ) ;
+		auto data = QJsonDocument( m ).toJson( QJsonDocument::Indented ) ;
 
-		f.write( QJsonDocument( m ).toJson( QJsonDocument::Indented ) ) ;
+		if( f.write( data ) == data.size() ){
+
+			f.commit() ;
+		}
 	}
 }
 
