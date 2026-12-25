@@ -398,7 +398,7 @@ public:
 				cmd( const engines::engine::exeArgs& exeArgs,
 				     const QStringList& args ) :
 					m_args( exeArgs.exe() ),
-					m_exe( m_args.takeAt( 0 ) )
+					m_exe( m_args.isEmpty() ? QString() : m_args.takeAt( 0 ) )
 				{
 					m_args.append( exeArgs.args() ) ;
 					m_args.append( args ) ;
@@ -453,7 +453,7 @@ public:
 			}
 			void updateRealExe( const QString& e )
 			{
-				if( m_exe.at( 0 ) == m_realExe ){
+				if( !m_exe.isEmpty() && m_exe.at( 0 ) == m_realExe ){
 
 					m_exe[ 0 ] = e ;
 					m_realExe  = e ;
@@ -2004,13 +2004,11 @@ public:
 			m_networkProxyString( e ),
 			m_networkProxy( this->toQNetworkProxy( m_networkProxyString ) )
 		{
-			this->setDefaultProxy() ;
 		}
 		proxySettings( const QNetworkProxy& e ) :
 			m_networkProxyString( this->toString( e ) ),
 			m_networkProxy( e )
 		{
-			this->setDefaultProxy() ;
 		}
 		const QString& networkProxyString() const
 		{

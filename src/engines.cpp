@@ -214,6 +214,8 @@ void engines::setNetworkProxy( engines::proxySettings e,bool firstTime,networkAc
 
 	m_networkProxy = e.move() ;
 
+	m_networkProxy.setDefaultProxy() ;
+
 	n.setProxySettings( m_networkProxy.networkProxy() ) ;
 }
 
@@ -476,6 +478,11 @@ bool engines::engineAdd( engines::EnginesList::engine m,int id )
 bool engines::engineAdd( const QString& jsonFile,engines::EnginesList::engine m,int id )
 {
 	if( m.valid() ){
+
+		if( !m->valid() ){
+
+			return false ;
+		}
 
 		if( m->exePath().isEmpty() ){
 
@@ -1110,9 +1117,9 @@ QString engines::engine::updateCmdPath( Logger& logger,const QString& e ) const
 		auto m = "Trouble Ahead, Engine's Exe Not Found: " + m_engine->engine().name() ;
 
 		logger.add( m,utility::loggerID() ) ;
+	}else{
+		m_exePath.updateRealExe( exe ) ;
 	}
-
-	m_exePath.updateRealExe( exe ) ;
 
 	return exe ;
 }
@@ -1216,7 +1223,17 @@ void engines::engine::parseMultipleCmdArgs( QStringList cmdNames,
 
 			if( it == m_commandName ){
 
-				auto m = engines.findExecutable( m_commandName ) ;
+				const auto useSystem = this->supportingEngine()
+					? m_parent.m_settings.useSystemSupportingEngine()
+					: m_parent.m_settings.useSystemEngine() ;
+
+				auto m = engines.findExecutable( m_commandName,useSystem ) ;
+
+				if( !m.isEmpty() && !useSystem && this->validDownloadUrl() &&
+				    !m_exeFolderPath.isEmpty() && !m.startsWith( m_exeFolderPath ) ){
+
+					m.clear() ;
+				}
 
 				if( m.isEmpty() ){
 
@@ -1293,12 +1310,12 @@ QString engines::engine::versionString( const QString& data ) const
 {
 	auto a = util::split( data,'\n',true ) ;
 
-	if( m_line < a.size() ){
+	if( m_line >= 0 && m_line < a.size() ){
 
 		auto b = a[ m_line ] ;
 		auto c = util::split( b,' ',true ) ;
 
-		if( m_position < c.size() ){
+		if( m_position >= 0 && m_position < c.size() ){
 
 			auto m = c[ m_position ] ;
 
@@ -2023,12 +2040,7 @@ QString engines::engine::baseEngine::updateTextOnCompleteDownlod( const QString&
 {
 	Q_UNUSED( uiText )
 
-	if( f.success() ){
-
-		return engines::engine::baseEngine::updateTextOnCompleteDownlod( bkText,dopts,tabName,f ) ;
-	}else{
-		return engines::engine::baseEngine::updateTextOnCompleteDownlod( bkText,dopts,tabName,f ) ;
-	}
+	return engines::engine::baseEngine::updateTextOnCompleteDownlod( bkText,dopts,tabName,f ) ;
 }
 
 void engines::engine::baseEngine::sendCredentials( const QString&,QProcess& )
@@ -2215,7 +2227,7 @@ private:
 
 			if( !this->skipLine( s ) ){
 
-				if( m_filterOutPut.meetCondition( m_locale,m_outPut,e ) ){
+				if( m_filterOutPut.meetCondition( m_locale,m_outPut,s ) ){
 
 					this->logProgress( s ) ;
 				}else{
@@ -2708,11 +2720,11 @@ int engines::engine::baseEngine::timer::toSeconds( const QString& e )
 
 	}else if( m.size() == 2 ){
 
-		return 3600 * _toNumber( m[ 0 ] ) + 60 * _toNumber( m[ 1 ] ) ;
+		return 60 * _toNumber( m[ 0 ] ) + _toNumber( m[ 1 ] ) ;
 
 	}else if( m.size() == 1 ){
 
-		return 3600 * _toNumber( m[ 0 ] ) ;
+		return _toNumber( m[ 0 ] ) ;
 	}else{
 		return 0 ;
 	}
