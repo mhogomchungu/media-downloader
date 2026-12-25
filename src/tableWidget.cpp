@@ -67,24 +67,27 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 
 	auto m = title.isEmpty() ? mm : title ;
 
+	if( type == tableWidget::type::EngineName ){
+
+		this->setDownloadingOptions( {},row ) ;
+		this->setEngineName( {},row ) ;
+		this->setSubTitle( {},row ) ;
+		this->setTimeInterval( {},row ) ;
+		this->setExtraDownloadOptions( {},row ) ;
+		this->setChapters( {},row ) ;
+		this->setSplitByChapters( false,row ) ;
+	}
+
 	if( txt.contains( optionName ) ){
 
-		auto mm = util::split( txt,'\n',true ) ;
+		auto lines = util::split( txt,'\n',true ) ;
 
 		if( type == tableWidget::type::EngineName ){
 
-			this->setDownloadingOptions( {},row ) ;
-			this->setEngineName( {},row ) ;
-			this->setSubTitle( {},row ) ;
-			this->setTimeInterval( {},row ) ;
-			this->setExtraDownloadOptions( {},row ) ;
-			this->setChapters( {},row ) ;
-			this->setSplitByChapters( false,row ) ;
-
-			mm = cOpts.exec( mm ) ;
+			lines = cOpts.exec( lines ) ;
 		}
 
-		for( auto& it : mm ){			
+		for( auto& it : lines ){
 
 			if( it.startsWith( optionName ) ){
 
@@ -94,23 +97,35 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 			}
 		}
 
-		this->setUiText( mm.join( '\n' ),row ) ;
+		this->setUiText( lines.join( '\n' ),row ) ;
 	}else{
-		this->setUiText( optionName + m + "\n" + txt,row ) ;
+		auto cleanedTxt = txt ;
+
+		if( type == tableWidget::type::EngineName ){
+
+			cleanedTxt = cOpts.exec( util::split( txt,'\n',true ) ).join( '\n' ) ;
+		}
+
+		if( cleanedTxt.isEmpty() ){
+
+			this->setUiText( optionName + m,row ) ;
+		}else{
+			this->setUiText( optionName + m + "\n" + cleanedTxt,row ) ;
+		}
 	}
 
 	auto optText = this->downloadingOptionsUi( row ) ;
 
 	if( optText.contains( optionName ) ){
 
-		auto mm = util::split( optText,'\n',true ) ;
+		auto lines = util::split( optText,'\n',true ) ;
 
 		if( type == tableWidget::type::EngineName ){
 
-			mm = cOpts.exec( mm ) ;
+			lines = cOpts.exec( lines ) ;
 		}
 
-		for( auto& it : mm ){
+		for( auto& it : lines ){
 
 			if( it.startsWith( optionName ) ){
 
@@ -120,8 +135,13 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 			}
 		}
 
-		this->setDownloadingOptionsUi( mm.join( '\n' ),row ) ;
+		this->setDownloadingOptionsUi( lines.join( '\n' ),row ) ;
 	}else{
+		if( type == tableWidget::type::EngineName && !optText.isEmpty() ){
+
+			optText = cOpts.exec( util::split( optText,'\n',true ) ).join( '\n' ) ;
+		}
+
 		if( optText.isEmpty() ){
 
 			this->setDownloadingOptionsUi( optionName + m,row ) ;
@@ -238,6 +258,11 @@ bool tableWidget::compare( const QString& a,const QString& b,bool ascending )
 
 void tableWidget::replace( tableWidget::entry e,int r,sizeHint s )
 {
+	if( r < 0 || static_cast< size_t >( r ) >= m_items.size() ){
+
+		return ;
+	}
+
 	auto row = static_cast< size_t >( r ) ;
 
 	m_items[ row ] = e.move() ;
@@ -250,16 +275,24 @@ void tableWidget::replace( tableWidget::entry e,int r,sizeHint s )
 
 	auto item = m_table.item( r,1 ) ;
 
-	if( s.valid() ){
+	if( item ){
 
-		item->setSizeHint( s.value() ) ;
+		if( s.valid() ){
+
+			item->setSizeHint( s.value() ) ;
+		}
+
+		item->setText( m_items[ row ].uiText ) ;
 	}
-
-	item->setText( m_items[ row ].uiText ) ;
 }
 
 void tableWidget::replace( const QJsonArray& array,int row )
 {
+	if( row < 0 || static_cast< size_t >( row ) >= m_items.size() ){
+
+		return ;
+	}
+
 	m_items[ static_cast< size_t >( row ) ].mediaProperties = array ;
 }
 
@@ -380,7 +413,10 @@ void tableWidget::selectRow( QTableWidgetItem * current,QTableWidgetItem * previ
 
 			for( int i = firstColumnNumber ; i < col ; i++ ){
 
-				table->item( row,i )->setSelected( setSelected ) ;
+				if( auto * cell = table->item( row,i ) ){
+
+					cell->setSelected( setSelected ) ;
+				}
 			}
 
 			if( setSelected ){
@@ -439,13 +475,7 @@ void tableWidget::selectRow( QTableWidgetItem * current,QTableWidgetItem * previ
 
 void tableWidget::clear()
 {
-	int m = m_table.rowCount() ;
-
-	for( int i = 0 ; i < m ; i++ ){
-
-		m_table.removeRow( 0 ) ;
-	}
-
+	m_table.setRowCount( 0 ) ;
 	m_items.clear() ;
 }
 
@@ -538,7 +568,14 @@ void tableWidget::hideRow( int row )
 
 bool tableWidget::isSelected( int row ) const
 {
-	return m_table.item( row,m_init )->isSelected() ;
+	if( row < 0 || row >= m_table.rowCount() || m_init < 0 || m_init >= m_table.columnCount() ){
+
+		return false ;
+	}
+
+	auto * it = m_table.item( row,m_init ) ;
+
+	return it && it->isSelected() ;
 }
 
 std::vector< int > tableWidget::selectedRows() const
@@ -598,7 +635,14 @@ bool tableWidget::isRowHidden( int row )
 
 bool tableWidget::rowIsSelected( int row )
 {
-	return m_table.item( row,m_table.columnCount() - 1 )->isSelected() ;
+	if( row < 0 || row >= m_table.rowCount() || m_table.columnCount() <= 0 ){
+
+		return false ;
+	}
+
+	auto * it = m_table.item( row,m_table.columnCount() - 1 ) ;
+
+	return it && it->isSelected() ;
 }
 
 bool tableWidget::containsHiddenRows()
@@ -765,6 +809,7 @@ tableWidget::clearOpts::clearOpts( tableWidget& m )
 	m_opts.append( m.typeToString( tableWidget::type::subtitleOption ) ) ;
 	m_opts.append( m.typeToString( tableWidget::type::DownloadTimeInterval ) ) ;
 	m_opts.append( m.typeToString( tableWidget::type::DownloadExtendedOptions ) ) ;
+	m_opts.append( m.typeToString( tableWidget::type::DownloadChapters ) ) ;
 	m_opts.append( m.typeToString( tableWidget::type::SplitByChapters ) ) ;
 }
 
