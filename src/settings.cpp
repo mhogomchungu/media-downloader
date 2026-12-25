@@ -570,10 +570,10 @@ void settings::setMainWindowDimensions( QWidget * s )
 
 			auto x = m[ 0 ].toInt() ;
 			auto y = m[ 1 ].toInt() ;
-			auto w = m[ 2 ].toInt() ;
-			auto h = m[ 3 ].toInt() ;
 
-			s->setGeometry( { x,y,w,h } ) ;
+			// Restore the position only. The UI doesn't adapt to the size of the window
+			// and a saved size of a maximized or a too small window would stay forever
+			s->setGeometry( { x,y,s->width(),s->height() } ) ;
 
 			s->setFixedSize( s->size() ) ;
 		}
