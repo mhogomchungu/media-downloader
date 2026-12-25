@@ -682,21 +682,23 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 		}
 	}
 
+	const auto dir = QString::fromUtf8( m_dir ) ;
+
 	for( const auto& e : data ){
 
 		auto u = QDir::fromNativeSeparators( e.data() ) ;
 
 #ifdef Q_OS_WIN
-		auto n = m_dir.isEmpty() ? -1 : u.indexOf( QString::fromUtf8( m_dir ),0,Qt::CaseInsensitive ) ;
+		auto n = dir.isEmpty() ? -1 : u.indexOf( dir,0,Qt::CaseInsensitive ) ;
 #else
-		auto n = m_dir.isEmpty() ? -1 : u.indexOf( m_dir ) ;
+		auto n = dir.isEmpty() ? -1 : u.indexOf( dir ) ;
 #endif
 
 		if( n != -1 ){
 
-			auto ss = u.mid( n + m_dir.size() + 1 ).trimmed() ;
+			auto ss = u.mid( n + dir.size() + 1 ).trimmed() ;
 
-			if( !u.startsWith( "[media-downloader] cmd:" ) ){
+			if( !ss.isEmpty() && !u.startsWith( "[media-downloader] cmd:" ) ){
 
 				s.addFileName( ss.toUtf8() ) ;
 			}
@@ -707,7 +709,7 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 
 				auto ss = u.mid( n + 13 ).trimmed() ;
 
-				if( !u.startsWith( "[media-downloader] cmd:" ) ){
+				if( !ss.isEmpty() && !u.startsWith( "[media-downloader] cmd:" ) ){
 
 					s.addFileName( ss.toUtf8() ) ;
 				}
