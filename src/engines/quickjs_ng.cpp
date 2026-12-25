@@ -25,10 +25,13 @@ utility::addJsonCmd::entry::args quickjs_ng::entryCmd( const QString& e )
 
 	if( e == "Windows" ){
 
+		const auto& amd64Exe = utility::platformIsAncientWindows() ? quickjs_ng::win32ExeName()
+									   : quickjs_ng::win64ExeName() ;
+
 		data.emplace_back( "win7x86",quickjs_ng::win32ExeName() ) ;
-		data.emplace_back( "win7amd64",quickjs_ng::win64ExeName() ) ;
+		data.emplace_back( "win7amd64",quickjs_ng::win32ExeName() ) ;
 		data.emplace_back( "x86",quickjs_ng::win32ExeName() ) ;
-		data.emplace_back( "amd64",quickjs_ng::win64ExeName() ) ;
+		data.emplace_back( "amd64",amd64Exe ) ;
 
 	}else if( e == "MacOS" ){
 

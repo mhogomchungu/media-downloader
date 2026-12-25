@@ -29,10 +29,11 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QDir>
+#include <QFile>
 
 static QString appPath()
 {
-	auto m = qEnvironmentVariable( "MediaDownloaderAppDataPath" ) ;
+	auto m = QFile::decodeName( qgetenv( "MediaDownloaderAppDataPath" ) ) ;
 
 	if( !m.isEmpty() && QDir().mkpath( m ) ){
 
