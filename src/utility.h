@@ -419,6 +419,7 @@ namespace utility
 					if( remove ){
 
 						m_args.removeAt( i ) ;
+						i-- ;
 					}
 				}
 			}
@@ -2076,6 +2077,8 @@ namespace utility
 				} ) ;
 
 				m_events.done( state,{} ) ;
+
+				m_logger.registerDone() ;
 			}
 		}
 		void withData( QProcess::ProcessChannel channel,const QByteArray& data )
