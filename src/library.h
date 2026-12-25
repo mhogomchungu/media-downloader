@@ -97,6 +97,8 @@ private:
 	void moveUp() ;
 	void addItem( const directoryEntries::iter& ) ;
 	bool m_exiting = false ;
+	bool m_entriesStale = false ;
+	bool m_loadIncomplete = false ;
 	const Context& m_ctx ;
 	settings& m_settings ;
 	std::atomic_bool m_continue ;

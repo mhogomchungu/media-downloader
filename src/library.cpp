@@ -211,7 +211,7 @@ void library::retranslateUi()
 
 void library::tabEntered()
 {
-	if( m_settings.enableLibraryTab() && m_table.rowCount() == 0 ){
+	if( m_settings.enableLibraryTab() && ( m_table.rowCount() == 0 || m_loadIncomplete ) ){
 
 		this->showContents( m_currentPath ) ;
 	}
@@ -301,9 +301,15 @@ void library::deleteEntries( library::iter items )
 		}
 		void fg( bool s )
 		{
+			if( m_parent.m_exiting ){
+
+				return ;
+			}
+
 			if( !s ){
 
 				m_parent.m_table.removeRow( m_row ) ;
+				m_parent.m_entriesStale = true ;
 			}
 
 			m_parent.deleteEntries( m_items.move() ) ;
@@ -334,16 +340,38 @@ void library::setRenameUiVisible( bool e )
 
 void library::renameFile( int row )
 {
+	if( row < 0 || row >= m_table.rowCount() ){
+
+		return ;
+	}
+
 	auto nn = m_ui.plainTextLibrarySetNewName->toPlainText() ;
 
 	auto& item = m_table.item( row,1 ) ;
 
-	utility::rename( m_ctx,item,m_currentPath,nn,item.text() ) ;
+	const auto oldName = item.text() ;
+
+	utility::rename( m_ctx,item,m_currentPath,nn,oldName ) ;
+
+	if( item.text() != oldName ){
+
+		m_entriesStale = true ;
+	}
 }
 
 void library::keyPressed( utility::mainWindowKeyCombo m )
 {
+	if( !m_table.get().isEnabled() ){
+
+		return ;
+	}
+
 	if( m == utility::mainWindowKeyCombo::CTRL_D ){
+
+		if( m_table.selectedRows().empty() ){
+
+			return ;
+		}
 
 		auto a = tr( "Are You Sure You Want To Delete Selected Items?" ) ;
 
@@ -365,7 +393,7 @@ void library::keyPressed( utility::mainWindowKeyCombo m )
 
 void library::deleteEntry( int row )
 {
-	if( m_table.isSelected( row ) ){
+	if( row >= 0 && row < m_table.rowCount() && m_table.isSelected( row ) ){
 
 		m_continue = true ;
 
@@ -470,6 +498,8 @@ void library::addEntrySlot( const directoryEntries::iter& s )
 
 		emit this->addEntrySignal( s.next() ) ;
 	}else{
+		m_loadIncomplete = s.hasNext() ;
+
 		m_table.setLastRow() ;
 
 		this->enableAll() ;
@@ -671,13 +701,18 @@ void library::arrangeEntries( int )
 			m_settings.setLibraryArrangeByDate( !m ) ;
 		}
 
-		this->disableAll() ;
+		if( m_entriesStale ){
 
-		m_ui.pbLibraryCancel->setEnabled( true ) ;
+			this->showContents( m_currentPath ) ;
+		}else{
+			this->disableAll() ;
 
-		m_continue = true ;
+			m_ui.pbLibraryCancel->setEnabled( true ) ;
 
-		this->arrangeAndShow() ;
+			m_continue = true ;
+
+			this->arrangeAndShow() ;
+		}
 	} ) ;
 
 	m.exec( QCursor::pos() ) ;
@@ -685,6 +720,9 @@ void library::arrangeEntries( int )
 
 void library::showContents( const QString& path )
 {
+	m_entriesStale = false ;
+	m_loadIncomplete = false ;
+
 	this->setRenameUiVisible( false ) ;
 
 	m_table.get().setHorizontalHeaderItem( 1,new QTableWidgetItem( m_currentPath ) ) ;
