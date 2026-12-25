@@ -21,6 +21,8 @@
 #include "../utility.h"
 #include "../settings.h"
 
+#include <QUrl>
+
 QJsonObject aria2c::controlStructure()
 {
 	QJsonObject oo ;
@@ -308,18 +310,23 @@ const QByteArray& aria2c::aria2c_dlFilter::operator()( Logger::Data& s )
 
 			b = r.indexOf( "&" ) ;
 
-			if( b != -1 ){
+			auto raw = ( b != -1 ) ? r.mid( 0,b ) : r ;
+			auto decoded = QUrl::fromPercentEncoding( raw ).toUtf8().trimmed() ;
 
-				m_fileName = r.mid( 0,b ) ;
+			if( !decoded.isEmpty() ){
+
+				m_fileName = decoded ;
 
 				s.addFileName( m_fileName ) ;
 			}
 		}
 		if( e.contains( " Download complete: " ) ){
 
-			if( m_fileName.isEmpty() ){
+			auto completed = e.mid( e.indexOf( " Download complete: " ) + 20 ).trimmed() ;
 
-				m_fileName = e.mid( e.indexOf( " Download complete: " ) + 20 ) ;
+			if( !completed.isEmpty() ){
+
+				m_fileName = completed ;
 
 				s.addFileName( m_fileName ) ;
 			}
