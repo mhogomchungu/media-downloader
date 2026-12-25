@@ -51,6 +51,10 @@
 #include <ctime>
 #include <cstring>
 
+#ifdef Q_OS_LINUX
+#include <sys/utsname.h>
+#endif
+
 namespace utility
 {
 
@@ -350,12 +354,13 @@ bool utility::markFolderForDeletion( const QString& oldName )
 	 */
 
 	QString newName ;
+	QFileInfo info( oldName ) ;
 
 	while( true ){
 
 		auto m = utility::simpleRandomNumber() ;
 
-		newName = "markedForDeletion-" + oldName + "-" + QString::number( m ) ;
+		newName = info.path() + "/markedForDeletion-" + info.fileName() + "-" + QString::number( m ) ;
 
 		if( QFileInfo::exists( newName ) ){
 
@@ -1497,7 +1502,7 @@ void utility::MediaEntry::parseJson()
 
 	if( m_intDuration != 0 ){
 
-		auto s = engines::engine::baseEngine::timer::duration( m_intDuration * 1000 ) ;
+		auto s = engines::engine::baseEngine::timer::duration( static_cast< qint64 >( m_intDuration ) * 1000 ) ;
 		m_duration = utility::stringConstants::duration() + " " + s ;
 	}
 }
@@ -1556,7 +1561,12 @@ QString utility::fromSecsSinceEpoch( qint64 s )
 	 * introduced in Qt 5.8 and we support earlier versions.
 	 */
 	std::time_t epoch = static_cast< std::time_t >( s ) ;
-	return QString( std::asctime( std::gmtime( &epoch ) ) ).trimmed() ;
+	auto * tm = std::gmtime( &epoch ) ;
+	if( !tm ){
+
+		return {} ;
+	}
+	return QString( std::asctime( tm ) ).trimmed() ;
 }
 
 utility::downLoadOptions utility::setDownloadOptions( const engines::engine& engine,
@@ -1863,8 +1873,10 @@ QStringList utility::args::parseOptions( const QString& e,const engines::engine&
 
 	if( !m[ 0 ].startsWith( '-' ) ){
 
-		if( m[ 0 ].compare( "default",Qt::CaseInsensitive ) ){
+		if( m[ 0 ].compare( "default",Qt::CaseInsensitive ) == 0 ){
 
+			m.removeAt( 0 ) ;
+		}else{
 			m.insert( 0,q ) ;
 		}
 	}
@@ -2270,31 +2282,50 @@ bool utility::copyFile( const QString& s,const QString& d,bool setExePermssion )
 
 			std::array< char,1024 > buffer ;
 
+			bool ioError = false ;
+
 			while( true ){
 
 				auto m = src.read( buffer.data(),buffer.size() ) ;
 
 				if( m > 0 ){
 
-					dst.write( buffer.data(),m ) ;
-				}else{
-					if( src.size() == dst.size() ){
+					if( dst.write( buffer.data(),m ) != m ){
 
-						if( setExePermssion ){
-
-							auto s = dst.permissions() | QFileDevice::ExeOwner ;
-
-							dst.setPermissions( s ) ;
-						}
-
-						return true ;
-					}else{
-						dst.remove() ;
-
-						return false ;
+						ioError = true ;
+						break ;
 					}
+				}else{
+					if( m < 0 ){
+
+						ioError = true ;
+					}
+
+					break ;
 				}
 			}
+
+			if( !ioError && dst.flush() ){
+
+				dst.close() ;
+
+				if( src.size() == dst.size() ){
+
+					if( setExePermssion ){
+
+						auto p = dst.permissions() | QFileDevice::ExeOwner ;
+
+						dst.setPermissions( p ) ;
+					}
+
+					return true ;
+				}
+			}
+
+			dst.close() ;
+			dst.remove() ;
+
+			return false ;
 		}
 	}
 
@@ -2679,7 +2710,7 @@ bool utility::CPU::x86_32() const
 
 		return true ;
 	}else{
-		return m_cpu == "i386" || m_cpu == "x86_32" ;
+		return m_cpu == "i386" || m_cpu == "i486" || m_cpu == "i586" || m_cpu == "i686" || m_cpu == "x86_32" ;
 	}
 }
 
@@ -2716,15 +2747,14 @@ const QString& utility::CPU::getCPU()
 
 QByteArray utility::CPU::getCPUNatively()
 {
-	if( utility::platformIsLinux() ){
+#ifdef Q_OS_LINUX
+	struct utsname u ;
 
-		QFile file( "/proc/sys/kernel/arch" ) ;
+	if( ::uname( &u ) == 0 ){
 
-		if( file.open( QIODevice::ReadOnly ) ){
-
-			return file.readAll().trimmed() ;
-		}
+		return QByteArray( u.machine ) ;
 	}
+#endif
 
 	return QByteArray() ;
 }
