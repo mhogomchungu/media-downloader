@@ -92,24 +92,29 @@ void quickjs_ng::remove( Logger&,const engines::enginePaths& )
 
 QString quickjs_ng::parseVersionInfo( const utils::qprocess::outPut& e )
 {
-	if( !e.stdOut.isEmpty() ){
+	if( !e.success() || e.stdOut.isEmpty() ){
 
-		const auto s = util::split( e.stdOut,'\n' ) ;
+		return {} ;
+	}
 
-		if( s.size() == 1 ){
+	const auto s = util::split( e.stdOut,'\n' ) ;
 
-			return s[ 0 ].trimmed() ;
-		}else{
-			for( const auto& it : s ){
+	for( const auto& it : s ){
 
-				if( it.startsWith( "QuickJS-ng" ) ){
+		if( it.startsWith( "QuickJS-ng" ) ){
 
-					auto m = util::split( it,' ' ) ;
+			const auto m = util::split( it,' ' ) ;
 
-					return m[ m.size() - 1 ].trimmed() ;
-				}
+			if( !m.isEmpty() ){
+
+				return m[ m.size() - 1 ].trimmed() ;
 			}
 		}
+	}
+
+	if( s.size() == 1 ){
+
+		return s[ 0 ].trimmed() ;
 	}
 
 	return {} ;
@@ -119,10 +124,15 @@ bool quickjs_ng::foundNetworkUrl( const QString& s )
 {
 	if( utility::platformIsWindows() ){
 
-		/*
-		 * We always get the 32 bit version because the 64 bit has problems on 64 bit win7.
-		 */
-		return quickjs_ng::win32ExeName() == s ;
+		if( !utility::platformIsAncientWindows() && !utility::CPU().x86_32() ){
+
+			return quickjs_ng::win64ExeName() == s ;
+		}else{
+			/*
+			 * On 32-bit or ancient Windows (Win7/8), use the 32-bit build where 64-bit has problems.
+			 */
+			return quickjs_ng::win32ExeName() == s ;
+		}
 	}else{
 		return this->engine().commandName() == s ;
 	}
@@ -134,7 +144,7 @@ engines::engine::jsRuntimeInstalled::engine quickjs_ng::jsRuntime()
 
 	if( utility::platformIsWindows() ){
 
-		if( cpu.x86_64() ){
+		if( !utility::platformIsAncientWindows() && ( cpu.x86_64() || cpu.aarch64() ) ){
 
 			return { "quickjs",quickjs_ng::win64ExeName() } ;
 		}else{
@@ -168,10 +178,10 @@ quickjs_ng::quickjs_ng( const engines& e,const engines::engine& s,QJsonObject& )
 
 utils::misc::string quickjs_ng::win32ExeName()
 {
-	return { "qjs-windows-x86.exe" } ;
+	return "qjs-windows-x86.exe" ;
 }
 
 utils::misc::string quickjs_ng::win64ExeName()
 {
-	return { "qjs-windows-x86_64.exe" } ;
+	return "qjs-windows-x86_64.exe" ;
 }

@@ -487,7 +487,7 @@ std::vector<engines::engine::baseEngine::mediaInfo> svtplay_dl::mediaProperties(
 
 	for( const auto& it : mm ){
 
-		if( it.startsWith( "INFO: Quality:" ) ){
+		if( !it.startsWith( "INFO: " ) || it.startsWith( "INFO: Quality:" ) ){
 
 			continue ;
 		}
@@ -613,10 +613,10 @@ public:
 
 				if( s.startsWith( "Outfile: " ) ){
 
-					auto m = s.mid( 9 ) ;
-					d.svtData().setFileName( m ) ;
+					auto file = s.mid( 9 ) ;
+					d.svtData().setFileName( file ) ;
 
-					args.data.addFileName( m ) ;
+					args.data.addFileName( file ) ;
 				}
 			} ) ;
 		}
@@ -671,7 +671,17 @@ public:
 
 					m_tmp = m.mid( s ) ;
 				}else{
-					m_tmp.clear() ;
+					s = m.indexOf( "Merge audio" ) ;
+
+					if( s != -1 ){
+
+						m_tmp = m.mid( s ) ;
+					}else if( m.contains( "INFO: " ) ){
+
+						m_tmp = m ;
+					}else{
+						m_tmp.clear() ;
+					}
 				}
 			}
 
@@ -714,11 +724,11 @@ public:
 
 				if( !d.mainLogger() && z > 0.0 ){
 
-					auto ss = d.svtData().size() ;
+					auto totalSize = d.svtData().size() ;
 
-					auto ll = l.formattedDataSize( ss ).toUtf8() ;
+					auto ll = l.formattedDataSize( totalSize ).toUtf8() ;
 
-					auto mm = static_cast< qint64 >( ss / z ) ;
+					auto mm = static_cast< qint64 >( totalSize / z ) ;
 
 					auto lll = l.formattedDataSize( mm ).toUtf8() ;
 
@@ -802,7 +812,33 @@ QString svtplay_dl::updateCmdPath( const QString& e )
 
 	if( utility::platformIsWindows() ){
 
-		return e + "/" + name + "/" + name + ".exe" ;
+		const auto exeName = name + ".exe" ;
+
+		const auto flat = e + "/" + exeName ;
+
+		if( engines::filePathIsValid( QFileInfo( flat ) ) ){
+
+			return flat ;
+		}
+
+		const auto sub = e + "/" + name + "/" + exeName ;
+
+		if( engines::filePathIsValid( QFileInfo( sub ) ) ){
+
+			return sub ;
+		}
+
+		for( const auto& it : utility::dirEntries( e ) ){
+
+			const auto p = e + "/" + it + "/" + exeName ;
+
+			if( engines::filePathIsValid( QFileInfo( p ) ) ){
+
+				return p ;
+			}
+		}
+
+		return sub ;
 	}else{
 		return e ;
 	}

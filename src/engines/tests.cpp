@@ -51,9 +51,13 @@ static int _getInterval( int x,int y )
 
 static int _getInterval( int x,int y )
 {
-	std::random_device rd ;
-	std::mt19937 gen( rd() ) ;
-	std::uniform_real_distribution<> dis( x,y ) ;
+	if( y <= x ){
+
+		return x ;
+	}
+
+	static std::mt19937 gen( std::random_device{}() ) ;
+	std::uniform_int_distribution< int > dis( x,y - 1 ) ;
 	return dis( gen ) ;
 }
 
@@ -107,16 +111,16 @@ public:
 
 		for( const auto& it : m_args.args ){
 
+			auto m = it.indexOf( "0xdeadbeef" ) ;
+
+			if( m == -1 ){
+
+				s = it ;
+			}else{
+				s = it.mid( 0,m ) ;
+			}
+
 			for( const auto& xt : tests ){
-
-				auto m = it.indexOf( "0xdeadbeef" ) ;
-
-				if( m == -1 ){
-
-					s = it ;
-				}else{
-					s = it.mid( 0,m ) ;
-				}
 
 				if( s == xt.arg ){
 
