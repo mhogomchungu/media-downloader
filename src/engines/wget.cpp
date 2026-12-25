@@ -310,6 +310,11 @@ void wget::setWgetVersion( const utils::qprocess::outPut& r )
 
 		auto m = util::split( r.stdOut,"\n" ) ;
 
+		if( m.isEmpty() ){
+
+			return ;
+		}
+
 		auto s = util::split( m[ 0 ]," " ) ;
 
 		if( s.size() > 2 ){
@@ -464,12 +469,12 @@ QByteArray wget::wgetFilter::uiText( const QByteArray& e,const QByteArray& p,con
 
 		auto t = QObject::tr( "Time Left" ) ;
 
-		if( result.endsWith( ", " ) ){
+		if( !result.endsWith( '\n' ) && !result.endsWith( ", " ) ){
 
-			result += t + ": " + w ;
-		}else{
-			result += ", " + t + ": " + w ;
+			result += ", " ;
 		}
+
+		result += t + ": " + w ;
 
 		if( size > 4 ){
 
@@ -483,12 +488,12 @@ QByteArray wget::wgetFilter::uiText( const QByteArray& e,const QByteArray& p,con
 
 		auto t = QObject::tr( "Downloaded" ) ;
 
-		if( result.endsWith( ", " ) ){
+		if( !result.endsWith( '\n' ) && !result.endsWith( ", " ) ){
 
-			result += t + ": " + w ;
-		}else{
-			result += ", " + t + ": " + w ;
+			result += ", " ;
 		}
+
+		result += t + ": " + w ;
 
 		if( !length.isEmpty() && length != "N/A" ){
 
@@ -523,7 +528,10 @@ const QByteArray& wget::wgetFilter::operator()( Logger::Data& e )
 			return m_tmp ;
 		}
 
-		e.addFileName( m_title ) ;
+		if( !m_title.isEmpty() ){
+
+			e.addFileName( m_title ) ;
+		}
 
 		return m_title ;
 	}else{
@@ -754,17 +762,25 @@ void wget::wgetFilter::setwget2Title( const QByteArray& line,Logger::Data& e )
 				return true ;
 			} ) ;
 
-			if( !cmd.isEmpty() ){
+			if( !cmd.isEmpty() && i > 0 ){
 
-				auto e = util::split( cmd,'/' ).last() ;
+				auto parts = util::split( cmd,'/' ) ;
 
-				e = e.mid( 0,e.size() -1 ) ;
+				if( !parts.isEmpty() ){
 
-				m_title = m.mid( 0,i ).trimmed() ;
+					auto e = parts.last() ;
 
-				if( e.startsWith( m_title ) ){
+					if( e.endsWith( '"' ) || e.endsWith( '\'' ) ){
 
-					m_title = e ;
+						e.chop( 1 ) ;
+					}
+
+					m_title = m.mid( 0,i ).trimmed() ;
+
+					if( !m_title.isEmpty() && e.startsWith( m_title ) ){
+
+						m_title = e ;
+					}
 				}
 			}
 		}
