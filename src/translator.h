@@ -42,7 +42,6 @@ public:
 	~translator() ;
 	const QString& UIName( const QString& name ) ;
 	const QString& name( const QString& UIName ) ;
-	const QString& untranslated( const QString& string ) ;
 	QString translate( const QString& internalName ) ;
 	const char * UINameUnTranslated( const QString& name ) ;
 	struct entry
