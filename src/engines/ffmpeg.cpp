@@ -88,6 +88,7 @@ utility::addJsonCmd::entry::args ffmpeg::entryCmd( const QString& e )
 
 	if( e == "Windows" ){
 
+		data.emplace_back( "x86","ffmpeg.exe" ) ;
 		data.emplace_back( "amd64","ffmpeg.exe" ) ;
 	}
 

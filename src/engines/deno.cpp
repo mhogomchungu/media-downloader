@@ -18,23 +18,6 @@
  */
 
 #include "deno.h"
-#include <QProcess>
-
-util::version deno::version( const QString& m )
-{
-	QProcess cmd ;
-
-	cmd.start( m,{ "-version" } ) ;
-
-	cmd.waitForFinished() ;
-
-	if( cmd.exitCode() == 0 && cmd.exitStatus() == QProcess::ExitStatus::NormalExit ){
-
-		return cmd.readAllStandardOutput().replace( "deno","" ).trimmed() ;
-	}else{
-		return {} ;
-	}
-}
 
 utility::addJsonCmd::entry::args deno::entryCmd( const QString& e )
 {
