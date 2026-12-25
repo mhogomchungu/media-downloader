@@ -75,7 +75,7 @@ private:
 
 			prefixed = "\\\\?\\UNC\\" + path.mid( 2 ) ;
 		}else{
-			prefixed = "\\\\?\\" + path ;
+			prefixed = "\\\\?\\" + QDir( path ).absolutePath() ;
 		}
 
 		auto e = QDir::cleanPath( prefixed ) ;
@@ -128,7 +128,7 @@ private:
 	{
 		if( std::wcscmp( name,L"." ) != 0 && std::wcscmp( name,L".." ) != 0 ){
 
-			auto m = w + L'\\' + name ;
+			auto m = ( !w.empty() && w.back() == L'\\' ) ? ( w + name ) : ( w + L'\\' + name ) ;
 
 			if( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ){
 
@@ -273,6 +273,17 @@ public:
 private:
 	void removeDirectory( const std::string& pm,bool removeFolder )
 	{
+		if( removeFolder ){
+
+			struct stat st ;
+
+			if( lstat( pm.data(),&st ) == 0 && S_ISLNK( st.st_mode ) ){
+
+				unlink( pm.data() ) ;
+				return ;
+			}
+		}
+
 		auto handle = utils::misc::unique_rsc( opendir,closedir,pm.data() ) ;
 
 		if( handle ){
