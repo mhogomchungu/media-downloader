@@ -67,11 +67,12 @@ void about::retranslateUi()
 	auto banner1 = QObject::tr( "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version." ) ;
 	auto banner2 = QObject::tr( "This program is distributed in the hope that it will be useful,but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details." ) ;
 
-	auto about = QString( "<br><br><center>%1: %2<br><br>%3%4: %5, Francis Banyikwa<br><br>%6: mhogomchungu@gmail.com<br><br>%7<br><br>%8: GPLv2+<br><br>" + banner1 + "<br><br>" + banner2 + "<br><br>" + this->language() + "</center>" ) ;
-
 	auto vv = utility::aboutVersionInfo() ;
 
-	auto m = about.arg( version,vv,QtVersion,copyright,COPYRIGHT,email,website,license ) ;
+	auto m = QString( "<br><br><center>%1: %2<br><br>%3%4: %5, Francis Banyikwa<br><br>%6: mhogomchungu@gmail.com<br><br>%7<br><br>%8: GPLv2+<br><br>" )
+			.arg( version,vv,QtVersion,copyright,COPYRIGHT,email,website,license ) ;
+
+	m += banner1 + "<br><br>" + banner2 + "<br><br>" + this->language() + "</center>" ;
 
 	m_ctx.Ui().textBrowser->setText( m ) ;
 }
