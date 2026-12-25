@@ -20,11 +20,7 @@
 #ifndef ABOUT_H
 #define ABOUT_H
 
-#include <QWidget>
-
 #include "context.hpp"
-
-class tabManager ;
 
 class about
 {
