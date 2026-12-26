@@ -1666,7 +1666,11 @@ void yt_dlp::updateGetPlaylistCmdOptions( QStringList& e )
 void yt_dlp::updateCmdOptions( QStringList& e )
 {
 	e.append( "--output-na-placeholder" ) ;
-	e.append( "NA" ) ;
+	/*
+	 * Extra quotes here are necessary because produced json data from yt-dlp strips one pair.
+	 * If only one pair is set, the output will have no quote and becomes invalid json structure.
+	 */
+	e.append( "\"NA\"" ) ;
 }
 
 yt_dlp::yt_dlplFilter::yt_dlplFilter( int processId,
