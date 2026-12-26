@@ -313,44 +313,20 @@ private:
 				auto dlo = tableWidget::type::DownloadOptions ;
 				auto en  = tableWidget::type::EngineName ;
 
-				if( t == urlType::type::contain && rowUrl.contains( url ) ){
+				const bool matched = ( t == urlType::type::contain && rowUrl.contains( url ) ) ||
+						     ( t == urlType::type::startsWith && rowUrl.startsWith( url ) ) ||
+						     ( t == urlType::type::endsWith && rowUrl.endsWith( url ) ) ;
 
-					if( !opt.isEmpty() ){
-
-						table.setDownloadingOptions( dlo,row,opt ) ;
-					}
-
-					if( !eng.isEmpty() ){
-
-						table.setDownloadingOptions( en,row,eng ) ;
-					}
-
-					return true ;
-
-				}else if( t == urlType::type::startsWith && rowUrl.startsWith( url ) ){
-
-					if( !opt.isEmpty() ){
-
-						table.setDownloadingOptions( dlo,row,opt ) ;
-					}
+				if( matched ){
 
 					if( !eng.isEmpty() ){
 
 						table.setDownloadingOptions( en,row,eng ) ;
 					}
 
-					return true ;
-
-				}else if( t == urlType::type::endsWith && rowUrl.endsWith( url ) ){
-
 					if( !opt.isEmpty() ){
 
 						table.setDownloadingOptions( dlo,row,opt ) ;
-					}
-
-					if( !eng.isEmpty() ){
-
-						table.setDownloadingOptions( en,row,eng ) ;
 					}
 
 					return true ;
@@ -371,7 +347,7 @@ private:
 	void saveOptions() ;
 	void clearStuff() ;
 	void checkExtensionUpdate() ;
-	void clearFlatpakTmpFiles( const QString& ) ;
+	static void clearFlatpakTmpFiles( const QString& ) ;
 	enum class engineOptions{ url,options,both } ;
 	void setEngineOptions( const QString&,engineOptions ) ;
 	void savePresetOptions() ;
@@ -419,6 +395,7 @@ private:
 	downloadDefaultOptions m_downloadDefaultOptions ;
 	downloadDefaultOptions m_downloadEngineDefaultOptions ;
 	bool m_scaleButtonPressed = false ;
+	bool m_exiting = false ;
 };
 
 #endif
