@@ -330,7 +330,8 @@ private:
 			} ) ;
 		}
 	private:
-		bool matched( configure::downloadDefaultOptions::urlType,const QString& rowUrl,const QString& url )
+		template< typename T >
+		bool matched( const T& t,const QString& rowUrl,const QString& url )
 		{
 			return  ( t == urlType::type::contain && rowUrl.contains( url ) ) ||
 				( t == urlType::type::startsWith && rowUrl.startsWith( url ) ) ||
