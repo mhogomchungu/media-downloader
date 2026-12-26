@@ -29,7 +29,6 @@
 
 #include <QFileDialog>
 #include <QFile>
-#include <QPointer>
 #include <QSaveFile>
 #include <QDesktopServices>
 #include <QClipboard>
@@ -966,7 +965,7 @@ void configure::clearStuff()
 	{
 	public:
 		meaw( configure& s ) :
-			m_parent( &s ),
+			m_parent( s ),
 			m_settings( s.m_ctx.Settings() ),
 			m_basePath( s.m_ctx.Engines().engineDirPaths().basePath() )
 		{
@@ -986,9 +985,9 @@ void configure::clearStuff()
 		}
 		void fg()
 		{
-			if( m_parent && !m_parent->m_exiting ){
+			if( !m_parent.m_exiting ){
 
-				m_parent->checkExtensionUpdate() ;
+				m_parent.checkExtensionUpdate() ;
 			}
 		}
 	private:
@@ -1016,9 +1015,9 @@ void configure::clearStuff()
 
 			directoryManager::readAll( m_basePath ).forEachFolder( woof( m_basePath ) ) ;
 		}
-		QPointer< configure > m_parent ;
+		configure& m_parent ;
 		settings& m_settings ;
-		QString m_basePath ;
+		const QString& m_basePath ;
 	} ;
 
 	utils::qthread::run( meaw( *this ) ) ;
