@@ -519,7 +519,14 @@ public:
 	}
 	bool isSelected( int row ) const
 	{
-		return m_table.item( row,m_table.columnCount() - 1 )->isSelected() ;
+		if( row < 0 || row >= m_table.rowCount() || m_table.columnCount() <= 0 ){
+
+			return false ;
+		}
+
+		auto * it = m_table.item( row,m_table.columnCount() - 1 ) ;
+
+		return it && it->isSelected() ;
 	}
 	std::vector< int > selectedRows() const
 	{
@@ -547,12 +554,7 @@ public:
 	}
 	void clear()
 	{
-		int m = m_table.rowCount() ;
-
-		for( int i = 0 ; i < m ; i++ ){
-
-			m_table.removeRow( 0 ) ;
-		}
+		m_table.setRowCount( 0 ) ;
 		m_stuff.clear() ;
 	}
 	void hideAll()
@@ -686,7 +688,12 @@ public:
 	{
 		static_assert( sizeof...( args ) + 1 == COLUMN_COUNT,"Error3" ) ;
 
-		m_stuff[ row ] = std::move( stuff ) ;
+		if( row < 0 || static_cast< size_t >( row ) >= m_stuff.size() ){
+
+			return ;
+		}
+
+		m_stuff[ static_cast< size_t >( row ) ] = std::move( stuff ) ;
 
 		this->updateRow( row,s,std::forward< Args >( args ) ... ) ;
 	}
@@ -695,7 +702,12 @@ public:
 	{
 		static_assert( sizeof...( args ) + 1 == COLUMN_COUNT,"Error4" ) ;
 
-		m_stuff[ row ] = Stuff() ;
+		if( row < 0 || static_cast< size_t >( row ) >= m_stuff.size() ){
+
+			return ;
+		}
+
+		m_stuff[ static_cast< size_t >( row ) ] = Stuff() ;
 
 		this->updateRow( row,s,std::forward< Args >( args ) ... ) ;
 	}
@@ -830,7 +842,7 @@ private:
 			}
 		private:
 			bool m_ascending ;
-			bool m_column ;
+			int m_column ;
 		} ;
 
 		auto stuff = std::move( m_stuff ) ;
