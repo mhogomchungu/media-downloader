@@ -28,6 +28,8 @@
 #include <QPixmap>
 #include <QDir>
 #include <QApplication>
+#include <QMutex>
+#include <QMutexLocker>
 
 #include <vector>
 #include <memory>
@@ -144,8 +146,8 @@ public:
 			QStringList m_urls ;
 			const settings::mediaPlayer::PlayerOpts& m_playerOpts ;
 			Logger& m_logger ;
-			const QString& m_appDataPath ;
-			const QJsonObject& m_obj ;
+			QString m_appDataPath ;
+			QJsonObject m_obj ;
 			settings& m_settings ;
 		} ;
 
@@ -345,17 +347,20 @@ public:
 			{
 				return "flatpak-spawn" ;
 			}
-			const QStringList& args() const
+			QStringList args() const
 			{
+				QMutexLocker lock( &m_mutex ) ;
 				return m_args ;
 			}
 			bool valid() const
 			{
+				QMutexLocker lock( &m_mutex ) ;
 				return !m_args.isEmpty() ;
 			}
 			void checkAvailability() const ;
 		private:
 			bool checkAvailability( const QStringList& ) const ;
+			mutable QMutex m_mutex ;
 			mutable QStringList m_args ;
 		} ;
 

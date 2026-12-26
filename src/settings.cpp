@@ -308,7 +308,7 @@ void settings::setEnableLibraryTab( bool e )
 
 void settings::setCheckForUpdates( bool e )
 {
-	m_settings.setValue( "CheckForUpdates",e ) ;
+	m_settings.setValue( "CheckForEnginesUpdates",e ) ;
 }
 
 void settings::setUseInternalArchiveFile( bool e )
@@ -593,6 +593,11 @@ int settings::maxLoggerProcesses()
 size_t settings::maxConcurrentDownloads()
 {
 	auto m = this->getOption( "MaxConcurrentDownloads",4 ) ;
+
+	if( m <= 0 ){
+
+		return 4 ;
+	}
 
 	return static_cast< size_t >( m ) ;
 }
@@ -1652,9 +1657,9 @@ bool settings::flatpakRuntimeOptions::VLC::checkAvailability( const QStringList&
 
 	exe.start( "flatpak-spawn",e + QStringList{ "--version" } ) ;
 
-	exe.waitForFinished() ;
+	if( exe.waitForFinished() && exe.exitCode() == 0 && exe.exitStatus() == QProcess::ExitStatus::NormalExit ){
 
-	if( exe.exitCode() == 0 && exe.exitStatus() == QProcess::ExitStatus::NormalExit ){
+		QMutexLocker lock( &m_mutex ) ;
 
 		m_args = e ;
 
