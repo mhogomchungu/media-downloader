@@ -305,19 +305,13 @@ private:
 
 				urlType uu( e.url ) ;
 
-				auto t          = uu.getType() ;
-				const auto& url = uu.getUrl() ;
 				const auto& eng = e.engine ;
 				const auto& opt = e.downloadOptions ;
 
 				auto dlo = tableWidget::type::DownloadOptions ;
-				auto en  = tableWidget::type::EngineName ;
+				auto en  = tableWidget::type::EngineName ;				
 
-				const bool matched = ( t == urlType::type::contain && rowUrl.contains( url ) ) ||
-						     ( t == urlType::type::startsWith && rowUrl.startsWith( url ) ) ||
-						     ( t == urlType::type::endsWith && rowUrl.endsWith( url ) ) ;
-
-				if( matched ){
+				if( this->matched( uu.getType(),rowUrl,uu.getUrl() ) ){
 
 					if( !eng.isEmpty() ){
 
@@ -336,6 +330,12 @@ private:
 			} ) ;
 		}
 	private:
+		bool matched( configure::downloadDefaultOptions::urlType,const QString& rowUrl,const QString& url )
+		{
+			return  ( t == urlType::type::contain && rowUrl.contains( url ) ) ||
+				( t == urlType::type::startsWith && rowUrl.startsWith( url ) ) ||
+				( t == urlType::type::endsWith && rowUrl.endsWith( url ) ) ;
+		}
 		QString m_path ;
 		bool m_downloadDefaultOptions ;
 		QJsonArray m_array ;
