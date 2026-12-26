@@ -292,16 +292,12 @@ void basicdownloader::retranslateUi()
 	this->resetMenu() ;
 }
 
-void basicdownloader::listRequested( const QByteArray& a,int id )
+void basicdownloader::listRequested( const engines::engine& engine,const QByteArray& a )
 {
 	if( a.isEmpty() ){
 
 		m_tableList.setVisible( false ) ;
 	}else{
-		auto m = m_ui.cbEngineType->currentText() ;
-
-		const auto& engine = m_ctx.Engines().defaultEngine( m,id ) ;
-
 		auto ee = engine.mediaProperties( m_ctx.logger(),a ) ;
 
 		if( ee.size() ){
@@ -435,7 +431,7 @@ void basicdownloader::download( const QString& url )
 		return ;
 	}
 
-	const auto& engine = this->defaultEngine( url ) ;
+	const auto& engine = this->defaultEngine( m.last() ) ;
 
 	m_hiddenTable.clear() ;
 
@@ -478,6 +474,8 @@ void basicdownloader::download( const basicdownloader::engine& eng,
 				const QStringList& urls,
 				bool update )
 {
+	this->disableAll() ;
+
 	eng.engine.updateVersionInfo( m_ctx,[ this,eng,args,urls,update ](){
 
 		const auto& engine = eng.engine ;
@@ -529,29 +527,31 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 		}
 		void done( engines::ProcessExitState m,const std::vector< QByteArray >& fileNames )
 		{
-			m_parent.enableAll() ;
-
-			m_parent.m_ui.pbCancel->setEnabled( false ) ;
-
 			if( this->nameTooLongError( m ) ){
 
 				auto path = m_parent.m_ctx.Settings().downloadFolder() ;
 
 				auto name = utility::truncateFileName( path,m_output ) ;
 
-				if( !name.isEmpty() ){
+				auto retryUrl = m_parent.m_ui.lineEditURL->text() ;
+
+				if( !name.isEmpty() && !retryUrl.isEmpty() ){
 
 					m_parent.m_retryOutputTemplate = utility::shortFileNameTemplate( name ) ;
-					m_parent.download( m_parent.m_ui.lineEditURL->text() ) ;
+					m_parent.download( retryUrl ) ;
 					return ;
 				}
 			}
+
+			m_parent.enableAll() ;
+
+			m_parent.m_ui.pbCancel->setEnabled( false ) ;
 
 			m_parent.m_retriedShortName = false ;
 
 			if( m_getList ){
 
-				m_parent.listRequested( m_listData,m_id ) ;
+				m_parent.listRequested( m_engine,m_listData ) ;
 			}else{
 				auto e = reportFinished::finishedStatus::state::done ;
 
