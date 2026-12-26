@@ -21,6 +21,10 @@
 
 #include "utility.h"
 #include <QHash>
+#include <QPointer>
+#include <QSet>
+
+#include <deque>
 
 #include "settings.h"
 #include "context.hpp"
@@ -96,12 +100,21 @@ public:
 	void clipboardData( const QString& ) ;
 private:
 signals:
-	void networkDataSignal( utility::networkReply ) ;
+	void networkDataSignal( utility::networkReply,quint64 ) ;
 	void addTextToUiSignal( const QByteArray&,int ) ;
 	void reportFinishedStatusSignal( const reportFinished&,const std::vector< QByteArray >& ) ;
 private:
+	struct networkCtx
+	{
+		utility::MediaEntry media ;
+		quint64 generation ;
+		networkCtx move()
+		{
+			return std::move( *this ) ;
+		}
+	} ;
 	void reportFinishedStatus( const reportFinished&,const std::vector< QByteArray >& ) ;
-	void networkData( utility::networkReply ) ;
+	void networkData( utility::networkReply,quint64 ) ;
 	void addTextToUi( const QByteArray&,int ) ;
 	void setThumbnail( const std::vector< QByteArray >&,const engines::engine& engine,int ) ;
 
@@ -113,11 +126,12 @@ private:
 	void customContextMenuRequested() ;
 	void plSubscription() ;
 
-	void networkResult( utility::MediaEntry,const utils::network::reply& ) ;
+	void networkResult( networkCtx,const utils::network::reply& ) ;
 
 	void download() ;
 	void download( const engines::engine& ) ;
 	void downloadRecursively( const engines::engine&,int,bool,bool ) ;
+	void startQueuedSingleDownloads() ;
 
 	void showBanner() ;
 	void clearScreen() ;
@@ -131,11 +145,21 @@ private:
 	tableWidget m_table ;
 	tableMiniWidget< int,2 > m_subscriptionTable ;
 	bool m_gettingPlaylist = false ;
-	bool m_showThumbnails ;
-	bool m_stoppedOnExisting ;
-	bool m_dataReceived ;
+	bool m_showThumbnails = false ;
+	bool m_stoppedOnExisting = false ;
+	bool m_dataReceived = false ;
 
 	int m_networkRunning = 0 ;
+	quint64 m_listingGeneration = 0 ;
+	quint64 m_cancelGeneration = 0 ;
+	QSet< int > m_cancelledRows ;
+	struct queuedRow
+	{
+		const engines::engine * engine ;
+		int row ;
+		bool forceDownload ;
+	} ;
+	std::deque< queuedRow > m_queuedSingleDownloads ;
 
 	utility::Terminator m_terminator ;
 
