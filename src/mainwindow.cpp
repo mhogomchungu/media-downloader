@@ -27,13 +27,20 @@
 
 #include <csignal>
 
+#ifdef Q_OS_WIN
+#include <atomic>
+#else
+#include <QSocketNotifier>
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
 MainWindow::MainWindow( QApplication& app,
 			settings& s,
 			translator& t,
 			const engines::enginePaths& paths,
 			const utility::cliArguments& args ) :
 	m_trayIcon( s.getIcon( "media-downloader" ) ),
-	m_qApp( app ),
 	m_appName( "Media Downloader" ),
 	m_ui( this ),
 	m_logger( m_ui.plainTextEditLogger(),this,s ),
@@ -41,9 +48,10 @@ MainWindow::MainWindow( QApplication& app,
 	m_printOutPut( args ),
 	m_tabManager( s,t,m_engines,m_logger,m_ui.get(),*this,*this,m_appName,m_printOutPut ),
 	m_settings( s ),
-	m_showTrayIcon( s.showTrayIcon() ),
-	m_shortcut( this )
+	m_showTrayIcon( s.showTrayIcon() )
 {
+	Q_UNUSED( app )
+
 	m_logger.setContext( m_tabManager.ctx() ) ;
 
 	MainWindow::setUpSignals( this ) ;
@@ -261,21 +269,117 @@ void MainWindow::showNotification( const QString& title,const QString& e )
 
 MainWindow::~MainWindow()
 {
+	MainWindow::tearDownSignals() ;
 	m_settings.saveMainWindowDimensions( this->window()->geometry() ) ;
 }
 
-MainWindow * MainWindow::m_mainWindow ;
+#ifdef Q_OS_WIN
+
+static std::atomic< MainWindow * > s_mainWindow{ nullptr } ;
 
 void MainWindow::setUpSignals( MainWindow * m )
 {
-	m_mainWindow = m ;
-	MainWindow::setUpSignal( SIGTERM,SIGSEGV,SIGINT,SIGABRT ) ;
+	s_mainWindow.store( m ) ;
+	MainWindow::setUpSignal( SIGTERM,SIGINT ) ;
+}
+
+void MainWindow::tearDownSignals()
+{
+	std::signal( SIGTERM,SIG_DFL ) ;
+	std::signal( SIGINT,SIG_DFL ) ;
+	s_mainWindow.store( nullptr ) ;
 }
 
 void MainWindow::signalHandler( int )
 {
-	m_mainWindow->quitApp() ;
+	if( auto * m = s_mainWindow.load() ){
+
+		QMetaObject::invokeMethod( m,"quitApp",Qt::QueuedConnection ) ;
+	}
 }
+
+void MainWindow::handleSignal()
+{
+	this->quitApp() ;
+}
+
+#else
+
+static int s_sigPipe[ 2 ] = { -1,-1 } ;
+
+void MainWindow::setUpSignals( MainWindow * m )
+{
+	if( ::pipe( s_sigPipe ) == 0 ){
+
+		for( int fd : s_sigPipe ){
+
+			int flags = ::fcntl( fd,F_GETFL ) ;
+			if( flags != -1 ){
+
+				::fcntl( fd,F_SETFL,flags | O_NONBLOCK ) ;
+			}
+			int fdFlags = ::fcntl( fd,F_GETFD ) ;
+			if( fdFlags != -1 ){
+
+				::fcntl( fd,F_SETFD,fdFlags | FD_CLOEXEC ) ;
+			}
+		}
+
+		auto * sn = new QSocketNotifier( s_sigPipe[ 0 ],QSocketNotifier::Read,m ) ;
+
+		#if QT_VERSION >= QT_VERSION_CHECK( 6,0,0 )
+			QObject::connect( sn,&QSocketNotifier::activated,m,&MainWindow::handleSignal ) ;
+		#else
+			QObject::connect( sn,SIGNAL( activated( int ) ),m,SLOT( handleSignal() ) ) ;
+		#endif
+
+		MainWindow::setUpSignal( SIGTERM,SIGINT ) ;
+	}
+}
+
+void MainWindow::tearDownSignals()
+{
+	std::signal( SIGTERM,SIG_DFL ) ;
+	std::signal( SIGINT,SIG_DFL ) ;
+
+	for( int& fd : s_sigPipe ){
+
+		if( fd != -1 ){
+
+			::close( fd ) ;
+			fd = -1 ;
+		}
+	}
+}
+
+void MainWindow::signalHandler( int )
+{
+	if( s_sigPipe[ 1 ] != -1 ){
+
+		char b = 1 ;
+		if( ::write( s_sigPipe[ 1 ],&b,1 ) < 0 ){
+		}
+	}
+}
+
+void MainWindow::handleSignal()
+{
+	if( auto * sn = qobject_cast< QSocketNotifier * >( this->sender() ) ){
+
+		sn->setEnabled( false ) ;
+	}
+
+	if( s_sigPipe[ 0 ] != -1 ){
+
+		char buf[ 16 ] ;
+		while( ::read( s_sigPipe[ 0 ],buf,sizeof( buf ) ) > 0 ){
+		}
+	}
+
+	this->quitApp() ;
+}
+
+#endif
 
 void MainWindow::setUpSignal( int sig )
 {

@@ -27,7 +27,6 @@
 #include <QString>
 #include <QStringList>
 #include <QMenu>
-#include <QShortcut>
 
 #include "tabmanager.h"
 #include "engines.h"
@@ -51,7 +50,7 @@ public:
 	void resetTitle() ;
 	void Show() ;
 	void processEvent( const QByteArray& e ) ;
-	void quitApp() ;
+	Q_INVOKABLE void quitApp() ;
 	void saveData() ;
 	void notifyOnDownloadComplete( const QString& = {} ) ;
 	void notifyOnAllDownloadComplete( const QString& ) ;
@@ -73,6 +72,11 @@ private:
 			}
 			bool operator()( int counter )
 			{
+				if( !m_parent.m_showTrayIcon ){
+
+					return true ;
+				}
+
 				if( QSystemTrayIcon::isSystemTrayAvailable() ){
 
 					m_parent.m_trayIcon.show() ;
@@ -110,6 +114,7 @@ private:
 		MainWindow::setUpSignal( sigs ... ) ;
 	}
 	static void setUpSignals( MainWindow * ) ;
+	static void tearDownSignals() ;
 
 	class setUpMainWindow
 	{
@@ -141,7 +146,6 @@ private:
 	bool m_dataNotSaved = true ;
 	QSystemTrayIcon m_trayIcon ;
 	QTimer m_hideTrayIcon ;
-	QApplication& m_qApp ;
 	QString m_appName ;
 	setUpMainWindow m_ui ;
 	Logger m_logger ;
@@ -149,10 +153,10 @@ private:
 	utility::printOutPut m_printOutPut ;
 	tabManager m_tabManager ;
 	settings& m_settings ;
-	static MainWindow * m_mainWindow ;
 	bool m_showTrayIcon ;
-	QShortcut m_shortcut ;
 	void closeEvent( QCloseEvent * ) override ;
+private slots:
+	void handleSignal() ;
 };
 
 #endif // MAINWINDOW_H
