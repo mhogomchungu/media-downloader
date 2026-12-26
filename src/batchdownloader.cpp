@@ -2172,8 +2172,6 @@ void batchdownloader::showThumbnail( const engines::engine& engine,
 					m_parent.enableAll() ;
 					m_parent.m_ui.pbBDCancel->setEnabled( false ) ;
 				}
-
-				return ;
 			}
 
 			auto enableAll = false ;
