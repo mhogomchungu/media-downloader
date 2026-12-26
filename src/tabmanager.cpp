@@ -57,9 +57,9 @@ tabManager::tabManager( settings& s,
 
 	const auto& engines = m_ctx.Engines().getEngines() ;
 
-	if( engines.size() > 0 ){
+	ui.tabWidget->setCurrentIndex( 0 ) ;
 
-		ui.tabWidget->setCurrentIndex( 0 ) ;
+	if( engines.size() > 0 ){
 
 		m_ctx.logger().updateView( true ) ;
 
@@ -87,6 +87,7 @@ void tabManager::initDone()
 	auto& s = m_ctx.Settings() ;
 
 	this->setDefaultEngines() ;
+	m_firstTime = false ;
 
 	m_ctx.Engines().setJsRuntime() ;
 	m_about.init_done() ;
@@ -98,17 +99,27 @@ void tabManager::initDone()
 
 	utility::initDone() ;
 
-	if( s.tabNumber() == 3 ){
+	int tab = s.tabNumber() ;
+
+	if( tab == 3 || tab < 0 || tab >= m.tabWidget->count() ){
 
 		//We do not want to start with a library tab because it may hang the UI
 		//before it is completely visible
 
+		tab = 0 ;
 		s.setTabNumber( 0 ) ;
 	}
 
-	m.tabWidget->setCurrentIndex( s.tabNumber() ) ;
+	m_currentTab = tab ;
 
-	switch( s.tabNumber() )
+	if( tab != 0 ){
+
+		m_ctx.logger().updateView( false ) ;
+	}
+
+	m.tabWidget->setCurrentIndex( tab ) ;
+
+	switch( tab )
 	{
 		case 0 : m_basicdownloader.tabEntered() ; break ;
 		case 1 : m_batchdownloader.tabEntered() ; break ;
