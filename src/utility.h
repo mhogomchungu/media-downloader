@@ -1000,6 +1000,74 @@ namespace utility
 		QJsonParseError m_err ;
 		QJsonDocument m_doc ;
 	} ;
+	template< typename Tab >
+	class retryOpts
+	{
+	public:
+		template< typename Events >
+		retryOpts( const Events& m ) :
+			m_parent( m.parent() ),
+			m_engine( m.engine() ),
+			m_index( m.index() ),
+			m_recursive( m.recursive() ),
+			m_forceDownload( m.forceDownload() ),
+			m_cancelGen( m.cancelGeneration() ),
+			m_table( m.table() ),
+			m_url( m_table.url( m_index ) )
+		{
+		}
+		auto move()
+		{
+			return std::move( *this ) ;
+		}
+		Tab& parent()
+		{
+			return m_parent ;
+		}
+		const engines::engine& engine() const
+		{
+			return m_engine ;
+		}
+		int index() const
+		{
+			return m_index ;
+		}
+		bool recursive() const
+		{
+			return m_recursive ;
+		}
+		bool forceDownload() const
+		{
+			return m_forceDownload ;
+		}
+		quint64 cancelGen() const
+		{
+			return m_cancelGen ;
+		}
+		const QString& url() const
+		{
+			return m_url ;
+		}
+		bool validRow( int initPos )
+		{
+			return m_index >= initPos &&
+			       m_index < m_table.rowCount() &&
+			       m_table.url( m_index ) == m_url ;
+		}
+		bool validGen( quint64 cancelGeneration,QSet< int >& cancelledRows )
+		{
+			return cancelGeneration != m_cancelGen || cancelledRows.remove( m_index ) ;
+		}
+	private:
+		Tab& m_parent ;
+		const engines::engine& m_engine ;
+		int m_index ;
+		bool m_recursive ;
+		bool m_forceDownload ;
+		quint64 m_cancelGen ;
+		const tableWidget& m_table ;
+		QString m_url ;
+	} ;
 	QString parseVersionInfo( const utils::qprocess::outPut& ) ;
 	utility::downLoadOptions setDownloadOptions( const engines::engine&,tableWidget&,int,const QString& = {} ) ;
 	bool copyFile( const QString& src,const QString& dst,bool = true ) ;

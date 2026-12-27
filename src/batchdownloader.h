@@ -404,6 +404,7 @@ private:
 	void showMetaDataSlot( ItemEntries ) ;
 	QJsonArray saveComments( const QJsonArray& arr ) ;
 	void setThumbnail( const std::vector< QByteArray >&,const engines::engine& engine,int ) ;
+	void retryDownload( utility::retryOpts< batchdownloader > ) ;
 	template< typename Event >
 	void downloadEvent( Event event,
 			    const engines::engine& engine,
@@ -436,10 +437,6 @@ private:
 					return true ;
 				}
 			}
-			const engines::engine& engine()
-			{
-				return m_engine ;
-			}
 			bool nameTooLongError( const engines::ProcessExitState& st )
 			{
 				return !st.success() &&
@@ -463,7 +460,7 @@ private:
 						m_parent.m_table.setRetriedShortName( m_index,true ) ;
 						m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
-						return this->retryDownload() ;
+						return m_parent.retryDownload( *this ) ;
 					}
 				}
 
@@ -483,10 +480,31 @@ private:
 			{
 				m_parent.disableWhileDownloading() ;
 			}
-			int index()
+			batchdownloader& parent() const
+			{
+				return m_parent ;
+			}
+			const engines::engine& engine() const
+			{
+				return m_engine ;
+			}
+			int index() const
 			{
 				return m_index ;
 			}
+			bool recursive() const
+			{
+				return m_recursive ;
+			}
+			bool forceDownload() const
+			{
+				return m_forceDownload ;
+			}
+			const tableWidget& table() const
+			{
+				return m_parent.m_table ;
+			}
+
 			void printOutPut( const QByteArray& e )
 			{
 				m_parent.m_ctx.debug( m_index,e ) ;
@@ -499,52 +517,11 @@ private:
 			{
 				return std::move( *this ) ;
 			}
-		private:
-			void retryDownload()
+			quint64 cancelGeneration() const
 			{
-				QPointer< batchdownloader > self( &m_parent ) ;
-				const auto& engine = m_engine ;
-				auto index = m_index ;
-				auto recursive = m_recursive ;
-				auto forceDownload = m_forceDownload ;
-				auto cancelGen = m_parent.m_cancelGeneration ;
-				auto url = m_parent.m_table.url( index ) ;
-
-				utility::postEvent( [ self,&engine,index,recursive,forceDownload,cancelGen,url ](){
-
-					if( !self ){
-
-						return ;
-					}
-
-					const bool validRow = index >= 0 &&
-							      index < self->m_table.rowCount() &&
-							      self->m_table.url( index ) == url ;
-
-					if( self->m_cancelGeneration != cancelGen || self->m_cancelledRows.remove( index ) ){
-
-						if( validRow ){
-
-							self->m_table.setRetriedShortName( index,false ) ;
-							engines::ProcessExitState st( true,-1,0,engines::ProcessExitState::ExitStatus::NormalExit ) ;
-							reportFinished::finishedStatus s{ index,reportFinished::finishedStatus::state::cancelled,st } ;
-							emit self->reportFStatus( reportFinished( engine,s ),{} ) ;
-						}
-
-						return ;
-					}
-
-					if( validRow ){
-
-						if( recursive ){
-
-							self->downloadRecursively( engine,index ) ;
-						}else{
-							self->downloadSingle( engine,index,forceDownload ) ;
-						}
-					}
-				} ) ;
+				return m_parent.m_cancelGeneration ;
 			}
+		private:
 			batchdownloader& m_parent ;
 			const engines::engine& m_engine ;
 			int m_index ;

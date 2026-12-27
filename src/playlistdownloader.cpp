@@ -896,6 +896,53 @@ void playlistdownloader::download( const engines::engine& engine )
 	engine.updateVersionInfo( m_ctx,meaw( *this,engine ) ) ;
 }
 
+void playlistdownloader::retryDownload( utility::retryOpts< playlistdownloader > o )
+{
+	class meaw
+	{
+	public:
+		meaw( utility::retryOpts< playlistdownloader > o ) : m_opts( o.move() )
+		{
+		}
+		void operator()()
+		{
+			auto& parent       = m_opts.parent() ;
+			const auto& engine = m_opts.engine() ;
+			auto index         = m_opts.index() ;
+			auto forceDownload = m_opts.forceDownload() ;
+			auto recursive     = m_opts.recursive() ;
+			auto validRow      = m_opts.validRow( 1 ) ;
+
+			if( m_opts.validGen( parent.m_cancelGeneration,parent.m_cancelledRows ) ){
+
+				if( validRow ){
+
+					parent.m_table.setRetriedShortName( m_opts.index(),false ) ;
+
+					auto ne = engines::ProcessExitState::ExitStatus::NormalExit ;
+					auto ce = reportFinished::finishedStatus::state::cancelled ;
+
+					engines::ProcessExitState st( true,-1,0,ne ) ;
+					reportFinished::finishedStatus s{ m_opts.index(),ce,st } ;
+
+					emit parent.reportFinishedStatusSignal( { engine,s.move() },{} ) ;
+				}
+
+				return ;
+			}
+
+			if( validRow ){
+
+				parent.downloadRecursively( engine,index,recursive,forceDownload ) ;
+			}
+		}
+	private:
+		utility::retryOpts< playlistdownloader > m_opts ;
+	} ;
+
+	utility::postEvent( meaw( o.move() ) ) ;
+}
+
 void playlistdownloader::downloadRecursively( const engines::engine& eng,
 					      int index,
 					      bool downloadRecursively,
@@ -924,9 +971,33 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 				return true ;
 			}
 		}
-		const engines::engine& engine()
+		const engines::engine& engine() const
 		{
 			return m_engine ;
+		}
+		playlistdownloader& parent() const
+		{
+			return m_parent ;
+		}
+		int index() const
+		{
+			return m_index ;
+		}
+		bool recursive() const
+		{
+			return m_downloadRecursively ;
+		}
+		bool forceDownload() const
+		{
+			return m_forceDownload ;
+		}
+		const tableWidget& table() const
+		{
+			return m_parent.m_table ;
+		}
+		quint64 cancelGeneration() const
+		{
+			return m_parent.m_cancelGeneration ;
 		}
 		bool nameTooLongError( const engines::ProcessExitState& st )
 		{
@@ -951,7 +1022,7 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 					m_parent.m_table.setRetriedShortName( m_index,true ) ;
 					m_parent.m_table.setRetryOutputTemplate( m_index,m ) ;
 
-					return this->retryDownload() ;
+					return m_parent.retryDownload( *this ) ;
 				}
 			}
 
@@ -1006,46 +1077,6 @@ void playlistdownloader::downloadRecursively( const engines::engine& eng,
 			return std::move( *this ) ;
 		}
 	private:
-		void retryDownload()
-		{
-			QPointer< playlistdownloader > self( &m_parent ) ;
-			const auto& engine = m_engine ;
-			auto index = m_index ;
-			auto recursive = m_downloadRecursively ;
-			auto forceDownload = m_forceDownload ;
-			auto cancelGen = m_parent.m_cancelGeneration ;
-			auto url = m_parent.m_table.url( index ) ;
-
-			utility::postEvent( [ self,&engine,index,recursive,forceDownload,cancelGen,url ](){
-
-				if( !self ){
-
-					return ;
-				}
-
-				const bool validRow = index >= 1 &&
-						      index < self->m_table.rowCount() &&
-						      self->m_table.url( index ) == url ;
-
-				if( self->m_cancelGeneration != cancelGen || self->m_cancelledRows.remove( index ) ){
-
-					if( validRow ){
-
-						self->m_table.setRetriedShortName( index,false ) ;
-						engines::ProcessExitState st( true,-1,0,engines::ProcessExitState::ExitStatus::NormalExit ) ;
-						reportFinished::finishedStatus s{ index,reportFinished::finishedStatus::state::cancelled,st } ;
-						emit self->reportFinishedStatusSignal( { engine,s.move() },{} ) ;
-					}
-
-					return ;
-				}
-
-				if( validRow ){
-
-					self->downloadRecursively( engine,index,recursive,forceDownload ) ;
-				}
-			} ) ;
-		}
 		void startNext()
 		{
 			auto m = m_parent.m_table.nextAvailableEntryToDownload( m_index + 1 ) ;

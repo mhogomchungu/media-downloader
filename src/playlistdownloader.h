@@ -137,6 +137,8 @@ private:
 	void clearScreen() ;
 	bool enabled() ;
 
+	void retryDownload( utility::retryOpts< playlistdownloader > ) ;
+
 	Context& m_ctx ;
 	settings& m_settings ;
 	Ui::MainWindow& m_ui ;

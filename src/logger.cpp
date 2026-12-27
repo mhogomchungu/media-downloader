@@ -27,7 +27,6 @@
 
 #include "context.hpp"
 
-#include <QPointer>
 #include <algorithm>
 
 Logger::Logger( QPlainTextEdit& e,QWidget *,settings& s ) :

@@ -1035,6 +1035,57 @@ void batchdownloader::setThumbnail( const std::vector< QByteArray >& fileNames,
 	utility::setThumbNail( fileNames,downloadFolder,meaw( *this,row ) ) ;
 }
 
+void batchdownloader::retryDownload( utility::retryOpts< batchdownloader > o )
+{
+	class meaw
+	{
+	public:
+		meaw( utility::retryOpts< batchdownloader > o ) : m_opts( o.move() )
+		{
+		}
+		void operator()()
+		{
+			auto& parent       = m_opts.parent() ;
+			const auto& engine = m_opts.engine() ;
+			auto index         = m_opts.index() ;
+			auto forceDownload = m_opts.forceDownload() ;
+			auto validRow      = m_opts.validRow( 0 ) ;
+
+			if( m_opts.validGen( parent.m_cancelGeneration,parent.m_cancelledRows ) ){
+
+				if( validRow ){
+
+					parent.m_table.setRetriedShortName( m_opts.index(),false ) ;
+
+					auto ne = engines::ProcessExitState::ExitStatus::NormalExit ;
+					auto ce = reportFinished::finishedStatus::state::cancelled ;
+
+					engines::ProcessExitState st( true,-1,0,ne ) ;
+					reportFinished::finishedStatus s{ m_opts.index(),ce,st } ;
+
+					emit parent.reportFStatus( reportFinished( m_opts.engine(),s ),{} ) ;
+				}
+
+				return ;
+			}
+
+			if( validRow ){
+
+				if( m_opts.recursive() ){
+
+					parent.downloadRecursively( engine,index ) ;
+				}else{
+					parent.downloadSingle( engine,index,forceDownload ) ;
+				}
+			}
+		}
+	private:
+		utility::retryOpts< batchdownloader > m_opts ;
+	} ;
+
+	utility::postEvent( meaw( o.move() ) ) ;
+}
+
 void batchdownloader::getMetaData( const engines::engine& eng,const Items::entry& it,int row )
 {
 	auto h = m_settings.thumbnailHeight( settings::tabName::batch ) ;
