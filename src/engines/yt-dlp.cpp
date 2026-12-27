@@ -1667,8 +1667,8 @@ void yt_dlp::updateCmdOptions( QStringList& e )
 {
 	e.append( "--output-na-placeholder" ) ;
 	/*
-	 * Extra quotes here are necessary because produced json data from yt-dlp strips one pair.
-	 * If only one pair is set, the output will have no quote and becomes invalid json structure.
+	 * NA is required to be surrounded by double quotes because it ends up "as is"
+	 * in json structure.
 	 */
 	e.append( "\"NA\"" ) ;
 }
