@@ -347,6 +347,10 @@ static QStringList listOptionsFromDownloadOptions( const QString& e )
 
 }
 
+utility::impl::postEvent::~postEvent()
+{
+}
+
 bool utility::markFolderForDeletion( const QString& oldName )
 {
 	/*
@@ -2755,7 +2759,6 @@ QByteArray utility::CPU::getCPUNatively()
 		return QByteArray( u.machine ) ;
 	}
 #endif
-
 	return QByteArray() ;
 }
 

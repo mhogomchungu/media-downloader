@@ -124,22 +124,7 @@ MainWindow::MainWindow( QApplication& app,
 
 			m_trayIcon.show() ;
 		}else{
-			auto timer = new QTimer( this ) ;
-			auto counter = 0 ;
-			auto cb = this->showTrayCounter() ;
-
-			connect( timer,&QTimer::timeout,this,[ timer,counter,cb ]() mutable {
-
-				counter++ ;
-
-				if( cb( counter ) ){
-
-					timer->stop() ;
-					timer->deleteLater() ;
-				}
-			} ) ;
-
-			timer->start( 1000 ) ;
+			util::Timer( 1000,this->showTrayCounter() ) ;
 		}
 	}
 

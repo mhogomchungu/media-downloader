@@ -64,6 +64,26 @@ namespace utility
 {
 	namespace impl
 	{
+		class postEvent : public QObject
+		{
+			Q_OBJECT
+		public:
+			postEvent()
+			{
+				auto conn = Qt::QueuedConnection ;
+				connect( this,&postEvent::post,this,&postEvent::slot,conn ) ;
+			}
+			virtual void execEvent() = 0 ;
+			virtual ~postEvent() ;
+		signals:
+			void post() ;
+		private:
+			void slot()
+			{
+				this->execEvent() ;
+			}
+		} ;
+
 		void qJsonArrJoin( QJsonArray& ) ;
 
 		template< typename First,typename ... Rest >
@@ -90,28 +110,21 @@ namespace utility
 	template< typename Function >
 	void postEvent( Function function )
 	{
-		class meaw : public QObject
+		class meaw : public utility::impl::postEvent
 		{
 		public:
 			meaw( Function function ) : m_function( std::move( function ) )
 			{
-				m_timer.setSingleShot( true ) ;
-
-				auto conn = Qt::QueuedConnection ;
-
-				QObject::connect( &m_timer,&QTimer::timeout,this,&meaw::slot,conn ) ;
-
-				m_timer.start() ;
+				emit this->post() ;
 			}
-		private:
-			void slot()
+			void execEvent() override
 			{
 				m_function() ;
 
 				this->deleteLater() ;
 			}
+		private:
 			Function m_function ;
-			QTimer m_timer ;
 		} ;
 
 		new meaw( std::move( function ) ) ;

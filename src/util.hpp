@@ -508,55 +508,64 @@ private:
  * Function must take an int and must return bool
  */
 template< typename Function,util::types::has_bool_return_type<Function,int > = 0 >
-void Timer( int interval,Function&& function )
+void Timer( int interval,Function function )
 {
-	class Timer{
+	class Timer : public QTimer
+	{
 	public:
-		Timer( int iv,Function&& fn ) :
-			m_function( std::forward< Function >( fn ) )
+		Timer( int interval,Function function ) :
+			m_interval( interval ),
+			m_function( std::move( function ) )
 		{
-			auto timer = new QTimer() ;
+			QObject::connect( this,&QTimer::timeout,this,&Timer::slot,Qt::QueuedConnection ) ;
 
-			QObject::connect( timer,&QTimer::timeout,[ timer,iv,this ](){
-
-				timer->stop() ;
-
-				m_counter++ ;
-
-				if( m_function( m_counter ) ){
-
-					timer->deleteLater() ;
-
-					delete this ;
-				}else{
-					timer->start( iv ) ;
-				}
-			} ) ;
-
-			timer->start( iv ) ;
+			this->start( m_interval ) ;
 		}
 	private:
+		void slot()
+		{
+			this->stop() ;
+
+			m_counter++ ;
+
+			if( m_function( m_counter ) ){
+
+				this->deleteLater() ;
+			}else{
+				this->start( m_interval ) ;
+			}
+		}
 		int m_counter = 0 ;
-		std::decay_t< Function > m_function ;
+		int m_interval ;
+		Function m_function ;
 	} ;
 
-	new Timer( interval,std::forward< Function >( function ) ) ;
+	new Timer( interval,std::move( function ) ) ;
 }
 
 /*
  * Function must takes no argument and will be called once when the interval pass
  */
 template< typename Function,util::types::has_no_argument< Function > = 0 >
-void Timer( int interval,Function&& function )
+void Timer( int interval,Function function )
 {
-	util::Timer( interval,[ function = std::forward< Function >( function ) ]( int s ) mutable {
+	class meaw
+	{
+	public:
+		meaw( Function function ) : m_function( std::move( function ) )
+		{
+		}
+		bool operator()( int )
+		{
+			m_function() ;
 
-		Q_UNUSED( s )
+			return true ;
+		}
+	private:
+		Function m_function ;
+	} ;
 
-		function() ;
-
-		return true ;
-	} ) ;
+	util::Timer( interval,meaw( std::move( function ) ) ) ;
 }
 
 class version
