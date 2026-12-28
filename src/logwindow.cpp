@@ -102,6 +102,7 @@ void logWindow::Hide()
 
 	this->hide() ;
 	this->clear() ;
+	m_logger.showAllLogs() ;
 }
 
 void logWindow::Show( bool s )
