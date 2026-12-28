@@ -24,6 +24,7 @@
 #include <QString>
 #include <QStringList>
 #include <QDir>
+#include <QPointer>
 
 #include "settings.h"
 #include "utility.h"
@@ -51,7 +52,7 @@ public:
 	void textAlignmentChanged( Qt::LayoutDirection ) ;
 private:
 signals:
-	void addEntrySignal( const directoryEntries::iter& ) ;
+	void addEntrySignal( const directoryEntries::iter&,quint64 ) ;
 private:
 	class iter
 	{
@@ -89,7 +90,7 @@ private:
 	void renameFile( int ) ;
 	void deleteEntry( int ) ;
 	void deleteAll() ;
-	void addEntrySlot( const directoryEntries::iter& ) ;
+	void addEntrySlot( const directoryEntries::iter&,quint64 ) ;
 	void cxMenuRequested( QPoint ) ;
 	void arrangeAndShow() ;
 	void arrangeEntries( int ) ;
@@ -99,6 +100,7 @@ private:
 	bool m_exiting = false ;
 	bool m_entriesStale = false ;
 	bool m_loadIncomplete = false ;
+	quint64 m_loadGeneration = 0 ;
 	const Context& m_ctx ;
 	settings& m_settings ;
 	std::atomic_bool m_continue ;

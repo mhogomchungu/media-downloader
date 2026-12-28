@@ -29,7 +29,7 @@ library::library( const Context& ctx ) :
 	m_continue( false ),
 	m_ui( m_ctx.Ui() ),
 	m_table( *m_ui.tableWidgetLibrary,0,m_ctx.mainWidget().font() ),
-	m_downloadFolder( QDir::fromNativeSeparators( m_settings.downloadFolder() ) ),
+	m_downloadFolder( QDir::fromNativeSeparators( QDir::cleanPath( m_settings.downloadFolder() ) ) ),
 	m_currentPath( m_downloadFolder ),
 	m_folderIcon( m_settings.getIcon( "folder" ).pixmap( 30,40 ) ),
 	m_videoIcon( m_settings.getIcon( "video" ).pixmap( 30,40 ) )
@@ -131,7 +131,7 @@ library::library( const Context& ctx ) :
 
 		auto m = m_settings.downloadFolder() ;
 
-		m_downloadFolder = QDir::fromNativeSeparators( m ) ;
+		m_downloadFolder = QDir::fromNativeSeparators( QDir::cleanPath( m ) ) ;
 
 		if( m_downloadFolder != m_currentPath ){
 
@@ -159,7 +159,7 @@ library::library( const Context& ctx ) :
 
 		if( m_table.stuffAt( row ) == directoryEntries::ICON::FOLDER ){
 
-			m_currentPath +=  "/" + s ;
+			m_currentPath = QDir::fromNativeSeparators( QDir::cleanPath( m_currentPath + "/" + s ) ) ;
 
 			this->showContents( m_currentPath ) ;
 		}else{
@@ -170,11 +170,21 @@ library::library( const Context& ctx ) :
 
 void library::moveUp()
 {
+	m_downloadFolder = QDir::fromNativeSeparators( QDir::cleanPath( m_settings.downloadFolder() ) ) ;
+
 	if( m_currentPath != m_downloadFolder ){
 
 		auto m = m_currentPath.lastIndexOf( '/' ) ;
 
-		if( m != -1 ){
+		if( m == 0 ){
+
+			m_currentPath = "/" ;
+
+		}else if( m == 2 && m_currentPath.size() > 2 && m_currentPath.at( 1 ) == ':' ){
+
+			m_currentPath.truncate( 3 ) ;
+
+		}else if( m != -1 ){
 
 			m_currentPath.truncate( m ) ;
 		}
@@ -203,6 +213,7 @@ void library::exiting()
 {
 	m_exiting = true ;
 	m_continue = false ;
+	m_loadGeneration++ ;
 }
 
 void library::retranslateUi()
@@ -220,6 +231,7 @@ void library::tabEntered()
 void library::tabExited()
 {
 	m_continue = false ;
+	m_loadGeneration++ ;
 }
 
 void library::textAlignmentChanged( Qt::LayoutDirection )
@@ -488,15 +500,20 @@ void library::addItem( const directoryEntries::iter& s )
 	item.setFont( m_ctx.mainWidget().font() ) ;
 }
 
-void library::addEntrySlot( const directoryEntries::iter& s )
+void library::addEntrySlot( const directoryEntries::iter& s,quint64 generation )
 {
+	if( m_exiting || generation != m_loadGeneration ){
+
+		return ;
+	}
+
 	if( s.hasNext() && m_continue ){
 
 		this->addItem( s ) ;
 
 		m_table.setLastRow() ;
 
-		emit this->addEntrySignal( s.next() ) ;
+		emit this->addEntrySignal( s.next(),generation ) ;
 	}else{
 		m_loadIncomplete = s.hasNext() ;
 
@@ -622,6 +639,8 @@ void library::cxMenuRequested( QPoint )
 
 void library::arrangeAndShow()
 {
+	auto generation = ++m_loadGeneration ;
+
 	if( m_settings.libraryArrangeAscending() ){
 
 		if( m_settings.libraryArrangeByDate() ){
@@ -643,7 +662,7 @@ void library::arrangeAndShow()
 
 	m_directoryEntries.join( m_settings.libraryShowFolderFirst() ) ;
 
-	this->addEntrySlot( m_directoryEntries.Iter() ) ;
+	this->addEntrySlot( m_directoryEntries.Iter(),generation ) ;
 }
 
 namespace Library
@@ -723,6 +742,8 @@ void library::showContents( const QString& path )
 	m_entriesStale = false ;
 	m_loadIncomplete = false ;
 
+	auto generation = ++m_loadGeneration ;
+
 	this->setRenameUiVisible( false ) ;
 
 	m_table.get().setHorizontalHeaderItem( 1,new QTableWidgetItem( m_currentPath ) ) ;
@@ -736,27 +757,35 @@ void library::showContents( const QString& path )
 	class meaw
 	{
 	public:
-		meaw( library& library,const QString& path ) :
+		meaw( library& library,const QString& path,quint64 generation ) :
 			m_parent( library ),
-			m_path( path )
+			m_guard( &library ),
+			m_path( path ),
+			m_generation( generation )
 		{
 		}
-		void bg()
+		directoryEntries bg()
 		{
 			auto& m = m_parent.m_continue ;
-			m_parent.m_directoryEntries = directoryManager::readAll( m_path,m ) ;
+			return directoryManager::readAll( m_path,m ) ;
 		}
-		void fg()
+		void fg( directoryEntries entries )
 		{
-			if( !m_parent.m_exiting ){
+			if( !m_guard || m_parent.m_exiting || m_generation != m_parent.m_loadGeneration ){
 
-				m_parent.arrangeAndShow() ;
+				return ;
 			}
+
+			m_parent.m_directoryEntries = std::move( entries ) ;
+
+			m_parent.arrangeAndShow() ;
 		}
 	private:
 		library& m_parent ;
+		QPointer< library > m_guard ;
 		QString m_path ;
+		quint64 m_generation ;
 	} ;
 
-	utils::qthread::run( meaw( *this,path ) ) ;
+	utils::qthread::run( meaw( *this,path,generation ) ) ;
 }

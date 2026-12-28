@@ -721,7 +721,9 @@ public:
 
 			if( !txt.isEmpty() ){
 
-				txt = util::split( txt,"\n" )[ 0 ] ;
+				auto lines = util::split( txt,"\n" ) ;
+
+				txt = lines.isEmpty() ? QString() : lines[ 0 ] ;
 			}
 
 			if( item.isSelected() ){
