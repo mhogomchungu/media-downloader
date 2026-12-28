@@ -239,6 +239,8 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 
 					this->extractMediaDownloader( md.move() ) ;
 				}else{
+					QFile::remove( md.tmpFile ) ;
+
 					this->hashDoNotMatch( md.hash,m,md.id ) ;
 
 					md.status.done() ;
@@ -248,12 +250,16 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 			}
 		}else if( md.writeFailed ){
 
+			QFile::remove( md.tmpFile ) ;
+
 			md.status.done() ;
 
 			this->post( m_appName,QObject::tr( "Download Failed" ) + ": " + md.writeError,md.id ) ;
 
 			m_tabManager.enableAll() ;
 		}else{
+			QFile::remove( md.tmpFile ) ;
+
 			md.status.done() ;
 
 			this->post( m_appName,this->reportError( p ),md.id ) ;
@@ -261,16 +267,20 @@ void networkAccess::uMediaDownloaderM( networkAccess::updateMDOptions& md,
 			m_tabManager.enableAll() ;
 		}
 	}else{
-		auto data = p.data() ;
+		if( p.networkReply().error() == QNetworkReply::NoError ){
 
-		if( !md.writeFailed && !data.isEmpty() ){
+			auto data = p.data() ;
 
-			md.hashCalculator->addData( data ) ;
+			if( !md.writeFailed && !data.isEmpty() ){
 
-			if( !md.file.write( data ) ){
+				md.hashCalculator->addData( data ) ;
 
-				md.writeFailed = true ;
-				md.writeError = md.file.handle().errorString() ;
+				if( !md.file.write( data ) ){
+
+					md.writeFailed = true ;
+					md.writeError = md.file.handle().errorString() ;
+					p.networkReply().abort() ;
+				}
 			}
 		}
 
@@ -897,6 +907,8 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 
 				if( opts.metadata.hash() != m ){
 
+					QFile::remove( opts.filePath ) ;
+
 					this->hashDoNotMatch( opts.metadata.hash(),m,opts.id ) ;
 
 					opts.reportFailed() ;
@@ -906,10 +918,14 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 			}
 		}else if( opts.writeFailed ){
 
+			QFile::remove( opts.filePath ) ;
+
 			opts.reportFailed() ;
 
 			opts.networkError = QObject::tr( "Download Failed" ) + ": " + opts.writeError ;
 		}else{
+			QFile::remove( opts.filePath ) ;
+
 			opts.reportFailed() ;
 
 			opts.networkError = this->reportError( p ) ;
@@ -917,16 +933,20 @@ void networkAccess::downloadP( networkAccess::Opts& opts,const utils::network::p
 
 		this->finished( opts.move() ) ;
 	}else{
-		auto data = p.data() ;
+		if( p.networkReply().error() == QNetworkReply::NoError ){
 
-		if( !opts.writeFailed && !data.isEmpty() ){
+			auto data = p.data() ;
 
-			opts.hashCalculator->addData( data ) ;
+			if( !opts.writeFailed && !data.isEmpty() ){
 
-			if( !opts.file.write( data ) ){
+				opts.hashCalculator->addData( data ) ;
 
-				opts.writeFailed = true ;
-				opts.writeError = opts.file.handle().errorString() ;
+				if( !opts.file.write( data ) ){
+
+					opts.writeFailed = true ;
+					opts.writeError = opts.file.handle().errorString() ;
+					p.networkReply().abort() ;
+				}
 			}
 		}
 
@@ -994,6 +1014,7 @@ void networkAccess::finished( networkAccess::Opts opts ) const
 			}else{
 				this->failedToRename( engine.name(),opts.file.src(),opts.exeBinPath,m,opts.id ) ;
 
+				opts.reportFailed() ;
 				engine.setBroken() ;
 				this->printVersion( opts.move(),true ) ;
 			}
@@ -1070,6 +1091,7 @@ void networkAccess::extractArchiveOuput1( networkAccess::Opts opts ) const
 
 				f.setPermissions( f.permissions() | QFileDevice::ExeOwner ) ;
 			}else{
+				m_opts.reportFailed() ;
 				m_engine.setBroken() ;
 			}
 
@@ -1115,6 +1137,7 @@ void networkAccess::extractArchiveOuput( networkAccess::Opts opts,
 	}else{		
 		this->failedToExtract( opts.exeArgs,s,opts.id ) ;
 
+		opts.reportFailed() ;
 		engine.setBroken() ;
 		this->printVersion( opts.move(),true ) ;
 	}

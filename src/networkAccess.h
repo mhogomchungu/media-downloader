@@ -23,6 +23,7 @@
 #include <memory>
 
 #include <QFile>
+#include <QPointer>
 #include <QStringList>
 #include <QCryptographicHash>
 
@@ -302,6 +303,7 @@ private:
 		struct args
 		{
 			const networkAccess& parent ;
+			QPointer< QObject > guard ;
 			Function function ;
 			QByteArray userAgent ;
 			QByteArray referer ;
@@ -323,6 +325,11 @@ private:
 					}
 					void operator()()
 					{
+						if( !m_args.guard ){
+
+							return ;
+						}
+
 						auto& m = m_args.parent ;
 
 						m.get( m_args.function.move(),m_args.userAgent,m_args.referer ) ;
@@ -344,7 +351,7 @@ private:
 
 		auto m = this->networkRequest( function.url(),userAgent,referer ) ;
 
-		m_network.get( m,meaw( { *this,std::move( function ),userAgent,referer } ) ) ;
+		m_network.get( m,meaw( { *this,&m_network.QtNAM(),std::move( function ),userAgent,referer } ) ) ;
 	}
 
 	class File
