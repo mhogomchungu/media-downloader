@@ -67,7 +67,10 @@ namespace utils
 						return T() ;
 					}
 
-					return std::move( *m_pointer ) ;
+					T out( std::move( *m_pointer ) ) ;
+					m_pointer->~T() ;
+					m_pointer = nullptr ;
+					return out ;
 				}
 				template< typename U = T,
 					  typename std::enable_if< !std::is_default_constructible< U >::value,int >::type = 0 >
@@ -78,7 +81,10 @@ namespace utils
 						throw std::runtime_error( "utils::qthread::details::buffer::get() called on empty buffer" ) ;
 					}
 
-					return std::move( *m_pointer ) ;
+					T out( std::move( *m_pointer ) ) ;
+					m_pointer->~T() ;
+					m_pointer = nullptr ;
+					return out ;
 				}
 				~buffer()
 				{
@@ -111,6 +117,10 @@ namespace utils
 
 					this->start() ;
 				}
+				~Thread() override
+				{
+					this->wait() ;
+				}
 				void run() override
 				{
 					m_buffer.set( m_task.bg() ) ;
@@ -118,6 +128,8 @@ namespace utils
 			private:
 				void then()
 				{
+					this->wait() ;
+
 					if( m_buffer.hasValue() ){
 
 						m_task.fg( m_buffer.get() ) ;
