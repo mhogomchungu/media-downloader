@@ -28,6 +28,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QFile>
+#include <QImage>
+#include <QPointer>
 
 batchdownloader::batchdownloader( const Context& ctx ) :
 	m_ctx( ctx ),
@@ -369,13 +371,18 @@ void batchdownloader::showCustomContext()
 		{
 			auto& logger = m_parent.m_ctx.logger() ;
 
-			if( m_row == -1 ){
+			if( m_row < 0 ){
 
 				logger.showLogWindow( m_row ) ;
 			}else{
 				auto& table = m_parent.m_table ;
 
-				logger.showLogWindow( table.entryAt( m_row ).id ) ;
+				if( m_row < table.rowCount() ){
+
+					logger.showLogWindow( table.entryAt( m_row ).id ) ;
+				}else{
+					logger.showLogWindow( -1 ) ;
+				}
 			}
 		}
 		void showDowmloadHistoryWindow()
@@ -432,6 +439,13 @@ void batchdownloader::showCustomContext()
 		return utility::appendContextMenu( m,Actions( *this,row,m ) ) ;
 	}
 
+	const auto url = m_table.url( row ) ;
+
+	auto validRow = [ this,row,url ](){
+
+		return row >= 0 && row < m_table.rowCount() && m_table.url( row ) == url ;
+	} ;
+
 	auto txt = m_table.runningState( row ) ;
 
 	auto running = reportFinished::finishedStatus::running( txt ) ;
@@ -441,7 +455,12 @@ void batchdownloader::showCustomContext()
 
 	ac->setEnabled( finishSuccess ) ;
 
-	connect( ac,&QAction::triggered,[ this,row ](){
+	connect( ac,&QAction::triggered,[ this,row,validRow ](){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		const auto& e = this->defaultEngine() ;
 
@@ -454,7 +473,12 @@ void batchdownloader::showCustomContext()
 
 	ac->setEnabled( running ) ;
 
-	connect( ac,&QAction::triggered,[ this,row ](){
+	connect( ac,&QAction::triggered,[ this,row,validRow ](){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		m_cancelledRows.insert( row ) ;
 		m_terminator.terminate( row ) ;
@@ -473,7 +497,12 @@ void batchdownloader::showCustomContext()
 
 	ac->setEnabled( m_table.finishedWithSuccess( row ) && canRename ) ;
 
-	connect( ac,&QAction::triggered,[ this,row ](){
+	connect( ac,&QAction::triggered,[ this,row,validRow ](){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		m_widgetOverMainTable = { true,row } ;
 
@@ -509,11 +538,9 @@ void batchdownloader::showCustomContext()
 
 	using ltty = batchdownloader::listType ;
 
-	connect( ac,&QAction::triggered,[ this,&engine ](){
+	connect( ac,&QAction::triggered,[ this,&engine,row,validRow ](){
 
-		auto row = m_table.currentRow() ;
-
-		if( row != -1 ){
+		if( validRow() ){
 
 			this->showList( ltty::SUBTITLES,engine,m_table.url( row ),row ) ;
 		}
@@ -522,11 +549,9 @@ void batchdownloader::showCustomContext()
 	ac = m.addAction( tr( "Show Comments" ) ) ;
 	ac->setEnabled( engine.supportShowingComments() ) ;
 
-	connect( ac,&QAction::triggered,[ this,&engine ](){
+	connect( ac,&QAction::triggered,[ this,&engine,row,validRow ](){
 
-		auto row = m_table.currentRow() ;
-
-		if( row != -1 ){
+		if( validRow() ){
 
 			this->showList( ltty::COMMENTS,engine,m_table.url( row ),row ) ;
 		}
@@ -535,11 +560,9 @@ void batchdownloader::showCustomContext()
 	ac = m.addAction( tr( "Show Media Options" ) ) ;
 	ac->setEnabled( !running && !engine.defaultListCmdOptions().isEmpty() ) ;
 
-	connect( ac,&QAction::triggered,[ this,&engine ](){
+	connect( ac,&QAction::triggered,[ this,&engine,row,validRow ](){
 
-		auto row = m_table.currentRow() ;
-
-		if( row != -1 ){
+		if( validRow() ){
 
 			this->showList( ltty::MEDIA_OPTIONS,engine,m_table.url( row ),row ) ;
 		}
@@ -548,7 +571,12 @@ void batchdownloader::showCustomContext()
 	ac = m.addAction( tr( "Download Media Part" ) ) ;
 	ac->setEnabled( !finishSuccess && engine.canDownloadMediaPart() ) ;
 
-	connect( ac,&QAction::triggered,[ this,row ](){
+	connect( ac,&QAction::triggered,[ this,row,validRow ](){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		m_widgetOverMainTable = { false,row } ;
 
@@ -605,11 +633,16 @@ void batchdownloader::showCustomContext()
 		}
 	}
 
-	connect( mm,&QMenu::triggered,[ this ]( QAction * ac ){
+	connect( mm,&QMenu::triggered,[ this,row,validRow ]( QAction * ac ){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		auto u = tableWidget::type::EngineName ;
 
-		m_table.setDownloadingOptions( u,m_table.currentRow(),ac->objectName() ) ;
+		m_table.setDownloadingOptions( u,row,ac->objectName() ) ;
 	} ) ;
 
 	auto subMenu = utility::setUpMenu( m_ctx,{},false,false,true,&m ) ;
@@ -618,9 +651,19 @@ void batchdownloader::showCustomContext()
 
 	subMenu->setEnabled( !finishSuccess ) ;
 
-	connect( subMenu,&QMenu::triggered,[ this,row ]( QAction * ac ){
+	connect( subMenu,&QMenu::triggered,[ this,row,validRow ]( QAction * ac ){
+
+		if( !validRow() ){
+
+			return ;
+		}
 
 		auto m = util::split( ac->objectName(),'\n',true ) ;
+
+		if( m.isEmpty() ){
+
+			return ;
+		}
 
 		auto u = tableWidget::type::DownloadOptions ;
 
@@ -977,11 +1020,16 @@ void batchdownloader::setThumbnail( const std::vector< QByteArray >& fileNames,
 {
 	auto m = m_settings.downloadFolder() ;
 	auto downloadFolder = engine.downloadFolder( m ) ;
+	auto a = settings::tabName::batch ;
+	auto w = m_settings.thumbnailWidth( a ) ;
+	auto h = m_settings.thumbnailHeight( a ) ;
+	auto url = ( row >= 0 && row < m_table.rowCount() ) ? m_table.url( row ) : QString() ;
 
 	class meaw
 	{
 	public:
-		meaw( batchdownloader& p,int row ) : m_parent( p ),m_row( row )
+		meaw( batchdownloader * p,int row,int w,int h,QString url ) :
+			m_parent( p ),m_row( row ),m_width( w ),m_height( h ),m_url( std::move( url ) )
 		{
 		}
 		void setPath( const QString& e )
@@ -992,34 +1040,36 @@ void batchdownloader::setThumbnail( const std::vector< QByteArray >& fileNames,
 		{
 			return utility::fileIsInvalidForGettingThumbnail( e ) ;
 		}
-		QPixmap bg()
+		QImage bg()
 		{
 			QFile f( m_filePath ) ;
 
-			QPixmap pixmap ;
+			QImage image ;
 
-			if( f.open( QIODevice::ReadOnly ) && pixmap.loadFromData( f.readAll() ) ){
+			if( f.open( QIODevice::ReadOnly ) && image.loadFromData( f.readAll() ) ){
 
-				auto a = settings::tabName::batch ;
-
-				auto w = m_parent.m_settings.thumbnailWidth( a ) ;
-				auto h = m_parent.m_settings.thumbnailHeight( a ) ;
-
-				return pixmap.scaled( w,h ) ;
+				return image.scaled( m_width,m_height ) ;
 			}
 
-			return pixmap ;
+			return image ;
 		}
-		void fg( const QPixmap& pixmap )
+		void fg( const QImage& image )
 		{
-			if( !pixmap.isNull() && m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
+			if( m_parent && !image.isNull() &&
+			    m_row >= 0 && m_row < m_parent->m_table.rowCount() &&
+			    ( m_url.isEmpty() || m_parent->m_table.url( m_row ) == m_url ) ){
 
-				auto label = new QLabel() ;
+				auto pixmap = QPixmap::fromImage( image ) ;
 
-				label->setAlignment( Qt::AlignCenter ) ;
-				label->setPixmap( pixmap ) ;
+				if( !pixmap.isNull() ){
 
-				m_parent.m_table.get().setCellWidget( m_row,0,label ) ;
+					auto label = new QLabel() ;
+
+					label->setAlignment( Qt::AlignCenter ) ;
+					label->setPixmap( pixmap ) ;
+
+					m_parent->m_table.get().setCellWidget( m_row,0,label ) ;
+				}
 			}
 		}
 		meaw move()
@@ -1027,12 +1077,15 @@ void batchdownloader::setThumbnail( const std::vector< QByteArray >& fileNames,
 			return *this ;
 		}
 	private:
-		batchdownloader& m_parent ;
+		QPointer< batchdownloader > m_parent ;
 		int m_row ;
+		int m_width ;
+		int m_height ;
+		QString m_url ;
 		QString m_filePath ;
 	} ;
 
-	utility::setThumbNail( fileNames,downloadFolder,meaw( *this,row ) ) ;
+	utility::setThumbNail( fileNames,downloadFolder,meaw( this,row,w,h,std::move( url ) ) ) ;
 }
 
 void batchdownloader::retryDownload( utility::retryOpts< batchdownloader > o )
@@ -1116,11 +1169,15 @@ void batchdownloader::getMetaData( const engines::engine& eng,const Items::entry
 		m_table.replace( e.move(),row ) ;
 	}
 
-	util::Timer( 1000,[ this,row,uiText ]( int counter ){
+	QPointer< batchdownloader > guard( this ) ;
+
+	util::Timer( 1000,[ guard,row,url,uiText ]( int counter ){
 
 		using ff = reportFinished::finishedStatus ;
 
-		if( row >= 0 && row < m_table.rowCount() && ff::running( m_table.runningState( row ) ) ){
+		if( guard && row >= 0 && row < guard->m_table.rowCount() &&
+		    guard->m_table.url( row ) == url &&
+		    ff::running( guard->m_table.runningState( row ) ) ){
 
 			QString m = "..." ;
 
@@ -1131,7 +1188,7 @@ void batchdownloader::getMetaData( const engines::engine& eng,const Items::entry
 				m += " ..." ;
 			}
 
-			m_table.setUiText( m + "\n" + uiText,row ) ;
+			guard->m_table.setUiText( m + "\n" + uiText,row ) ;
 
 			return false ;
 		}else{
@@ -2759,7 +2816,12 @@ void batchdownloader::showList( batchdownloader::listType listType,
 		}
 		void done( engines::ProcessExitState st,const std::vector< QByteArray >& )
 		{
-			m_parent.enableAll() ;
+			if( m_parent.m_table.noneAreRunning() ){
+
+				m_parent.enableAll() ;
+			}else{
+				m_parent.disableWhileDownloading() ;
+			}
 
 			m_parent.m_ui.lineEditBDUrl->setFocus() ;
 
@@ -2816,7 +2878,10 @@ void batchdownloader::showList( batchdownloader::listType listType,
 
 				auto array = m.object().value( "formats" ).toArray() ;
 
-				m_parent.m_table.replace( array,m_row ) ;
+				if( m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
+
+					m_parent.m_table.replace( array,m_row ) ;
+				}
 			}
 		}
 		void list( const engines::ProcessExitState&,const QByteArray& a )
@@ -2830,7 +2895,10 @@ void batchdownloader::showList( batchdownloader::listType listType,
 					m_parent.m_subtitlesTimer.stop() ;
 				}
 
-				m_parent.m_tableWidgetBDList.removeRow( 0 ) ;
+				if( m_parent.m_tableWidgetBDList.rowCount() > 0 ){
+
+					m_parent.m_tableWidgetBDList.removeRow( 0 ) ;
+				}
 			}
 
 			if( !a.isEmpty() ){
