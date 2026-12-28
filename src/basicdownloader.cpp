@@ -320,9 +320,9 @@ void basicdownloader::list()
 
 	m_tableList.setVisible( true ) ;
 
-	m_tableList.clear() ;
-
 	m_optionsList.clear() ;
+
+	m_tableList.clear() ;
 
 	auto url = m_ui.lineEditURL->text() ;
 
@@ -535,7 +535,14 @@ void basicdownloader::run( const basicdownloader::engine& eng,
 
 				auto retryUrl = m_parent.m_ui.lineEditURL->text() ;
 
-				if( !name.isEmpty() && !retryUrl.isEmpty() ){
+				auto retryParts = util::splitPreserveQuotes( retryUrl ) ;
+
+				if( !retryParts.isEmpty() && retryParts[ 0 ] == "yt-dlp" ){
+
+					retryParts.removeAt( 0 ) ;
+				}
+
+				if( !name.isEmpty() && !retryParts.isEmpty() ){
 
 					m_parent.m_retryOutputTemplate = utility::shortFileNameTemplate( name ) ;
 					m_parent.download( retryUrl ) ;
