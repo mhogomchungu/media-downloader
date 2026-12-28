@@ -1306,14 +1306,19 @@ QString settings::localizationLanguage()
 
 		return this->getOption( "Language",name ) ;
 	}else{
-		auto m = util::split( name,"_" ).at( 0 ) ;
+		auto parts = util::split( name,"_" ) ;
 
-		if( QFile::exists( path + "/" + m + ".qm" ) ){
+		if( !parts.isEmpty() ){
 
-			return this->getOption( "Language",m ) ;
-		}else{
-			return this->getOption( "Language",QString( "en_US" ) ) ;
+			auto m = parts.at( 0 ) ;
+
+			if( QFile::exists( path + "/" + m + ".qm" ) ){
+
+				return this->getOption( "Language",m ) ;
+			}
 		}
+
+		return this->getOption( "Language",QString( "en_US" ) ) ;
 	}
 }
 

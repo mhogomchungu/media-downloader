@@ -29,6 +29,8 @@
 
 #include <QFileDialog>
 #include <QFile>
+#include <QFileInfo>
+#include <QPointer>
 #include <QSaveFile>
 #include <QDesktopServices>
 #include <QClipboard>
@@ -965,7 +967,7 @@ void configure::clearStuff()
 	{
 	public:
 		meaw( configure& s ) :
-			m_parent( s ),
+			m_parent( &s ),
 			m_settings( s.m_ctx.Settings() ),
 			m_basePath( s.m_ctx.Engines().engineDirPaths().basePath() )
 		{
@@ -985,9 +987,9 @@ void configure::clearStuff()
 		}
 		void fg()
 		{
-			if( !m_parent.m_exiting ){
+			if( m_parent && !m_parent->m_exiting ){
 
-				m_parent.checkExtensionUpdate() ;
+				m_parent->checkExtensionUpdate() ;
 			}
 		}
 	private:
@@ -1015,9 +1017,9 @@ void configure::clearStuff()
 
 			directoryManager::readAll( m_basePath ).forEachFolder( woof( m_basePath ) ) ;
 		}
-		configure& m_parent ;
+		QPointer< configure > m_parent ;
 		settings& m_settings ;
-		const QString& m_basePath ;
+		QString m_basePath ;
 	} ;
 
 	utils::qthread::run( meaw( *this ) ) ;
@@ -1384,9 +1386,12 @@ QMenu * configure::addExtenion()
 					return ;
 				}
 
-				auto m = util::split( n,'/',true ) ;
+				const auto fileName = QFileInfo( n ).fileName() ;
 
-				m_parent.addEngine( d,m.last() ) ;
+				if( !fileName.isEmpty() ){
+
+					m_parent.addEngine( d,fileName ) ;
+				}
 			}
 		}
 		const Context& m_ctx ;
@@ -1433,7 +1438,14 @@ QMenu * configure::removeExtenion()
 
 void configure::updateExtensionsRemoveList()
 {
+	auto oldMenu = m_ui.pbConfigureRemoveAPlugin->menu() ;
+
 	m_ui.pbConfigureRemoveAPlugin->setMenu( this->removeExtenion() ) ;
+
+	if( oldMenu ){
+
+		oldMenu->deleteLater() ;
+	}
 }
 
 void configure::addEngine( const QByteArray& d,const QString& n )
