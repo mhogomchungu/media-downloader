@@ -15,7 +15,7 @@ sudo dnf -y install qt5-qtbase-devel qt5-qtdeclarative-devel \
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 
-cd $SCRIPT_DIR
+cd "$SCRIPT_DIR"
 
 rm -rf build
 mkdir build

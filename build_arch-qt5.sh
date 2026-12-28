@@ -7,7 +7,7 @@ sudo pacman -Syu --needed --noconfirm --noprogressbar qt5-base qt5-declarative \
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 
-cd $SCRIPT_DIR
+cd "$SCRIPT_DIR"
 
 rm -rf build
 mkdir build

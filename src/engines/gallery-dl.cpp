@@ -644,6 +644,31 @@ const QByteArray& gallery_dl::gallery_dlFilter::operator()( Logger::Data& s )
 		}else if( m.contains( "Name or service not known" ) ){
 
 			m_tmp = "Name or service not known" ;
+
+		}else if( utility::stringConstants::downloadFailed( s.lastText() ) ){
+
+			m_tmp.clear() ;
+		}else{
+			const auto& files = s.fileNames() ;
+
+			if( files.empty() ){
+
+				m_tmp.clear() ;
+
+			}else if( files.size() < 4 ){
+
+				auto begin = files.begin() ;
+
+				m_tmp = *begin ;
+
+				for( auto it = begin + 1 ; it != files.end() ; it++ ){
+
+					m_tmp += "\n" + *it ;
+				}
+			}else{
+				auto a = QObject::tr( "%1 Already Downloaded" ).arg( QString::number( files.size() - 1 ) ) ;
+				m_tmp = a.toUtf8() + "\n" + files.back() ;
+			}
 		}
 
 		return m_tmp ;
