@@ -24,6 +24,7 @@
 #include <QCloseEvent>
 #include <QSystemTrayIcon>
 #include <QTimer>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QMenu>
@@ -67,19 +68,19 @@ private:
 		class meaw
 		{
 		public:
-			meaw( MainWindow& parent ) : m_parent( parent )
+			meaw( MainWindow * parent ) : m_parent( parent )
 			{
 			}
 			bool operator()( int counter )
 			{
-				if( !m_parent.m_showTrayIcon ){
+				if( !m_parent || !m_parent->m_showTrayIcon ){
 
 					return true ;
 				}
 
 				if( QSystemTrayIcon::isSystemTrayAvailable() ){
 
-					m_parent.m_trayIcon.show() ;
+					m_parent->m_trayIcon.show() ;
 
 					return true ;
 				}else{
@@ -89,7 +90,7 @@ private:
 						 * available and we can wait no longer, display
 						 * it and hope for the best.
 						 */
-						m_parent.m_trayIcon.show() ;
+						m_parent->m_trayIcon.show() ;
 
 						return true ;
 					}else{
@@ -98,10 +99,10 @@ private:
 				}
 			}
 		private:
-			MainWindow& m_parent ;
+			QPointer< MainWindow > m_parent ;
 		} ;
 
-		return meaw( *this ) ;
+		return meaw( this ) ;
 	}
 	void processEventSlot( const QByteArray& ) ;
 
@@ -151,9 +152,9 @@ private:
 	Logger m_logger ;
 	engines m_engines ;
 	utility::printOutPut m_printOutPut ;
-	tabManager m_tabManager ;
 	settings& m_settings ;
 	bool m_showTrayIcon ;
+	tabManager m_tabManager ;
 	void closeEvent( QCloseEvent * ) override ;
 private slots:
 	void handleSignal() ;
