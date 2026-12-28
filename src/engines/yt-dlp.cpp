@@ -599,7 +599,7 @@ public:
 		m_totaSizeEstimate( this->findEntry( e,"total_bytes_estimate:" ) ),
 		m_speed( this->findEntry( e,"speed:" ) )
 	{
-		auto m = e.indexOf( "filename" ) ;
+		auto m = e.indexOf( "filename:" ) ;
 
 		if( m != -1 ){
 
@@ -920,7 +920,22 @@ private:
 		}else if( e.endsWith( "GiB" ) ){
 
 			e.chop( 3 ) ;
-			return static_cast< qint64 >( e.toDouble() * 1024 * 1024 * 1024 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1024.0 * 1024.0 * 1024.0 ) ;
+
+		}else if( e.endsWith( "GB" ) ){
+
+			e.chop( 2 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1000.0 * 1000.0 * 1000.0 ) ;
+
+		}else if( e.endsWith( "TiB" ) ){
+
+			e.chop( 3 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1024.0 * 1024.0 * 1024.0 * 1024.0 ) ;
+
+		}else if( e.endsWith( "TB" ) ){
+
+			e.chop( 2 ) ;
+			return static_cast< qint64 >( e.toDouble() * 1000.0 * 1000.0 * 1000.0 * 1000.0 ) ;
 
 		}else if( e.endsWith( "B" ) ){
 
@@ -940,7 +955,14 @@ private:
 
 		if( ytDlpFilter::fragment_output( data ) ){
 
-			return args.data.lastText() ;
+			const auto& last = args.data.lastText() ;
+
+			if( ytDlpFilter::ffmpeg_internal( m_engine,last ) ){
+
+				return last ;
+			}
+
+			return {} ;
 		}
 
 		s.forEach( [ & ]( int,const QByteArray& e ){
@@ -1753,6 +1775,8 @@ const QByteArray& yt_dlp::yt_dlplFilter::operator()( Logger::Data& s )
 				const auto& m = s.ytDlpData().filePath() ;
 
 				if( !m.isEmpty() ){
+
+					s.addFileName( m ) ;
 
 					return m ;
 				}else{

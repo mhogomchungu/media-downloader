@@ -278,13 +278,24 @@ void aria2c::updateDownLoadCmdOptions( const engines::engine::baseEngine::update
 				       bool s,
 				       const QStringList& extraOpts )
 {
-	if( !e.ourOptions.contains( "-d" ) ){
+	engines::engine::baseEngine::updateDownLoadCmdOptions( e,s,extraOpts ) ;
+
+	bool hasDir = false ;
+
+	for( const auto& opt : e.ourOptions ){
+
+		if( opt == "-d" || opt == "--dir" || opt.startsWith( "--dir=" ) ){
+
+			hasDir = true ;
+			break ;
+		}
+	}
+
+	if( !hasDir ){
 
 		e.ourOptions.append( "-d" ) ;
 		e.ourOptions.append( m_engines.Settings().downloadFolder() ) ;
 	}
-
-	engines::engine::baseEngine::updateDownLoadCmdOptions( e,s,extraOpts ) ;
 }
 
 aria2c::aria2c_dlFilter::aria2c_dlFilter( settings&,const engines::engine& engine,int id ) :
@@ -330,8 +341,6 @@ const QByteArray& aria2c::aria2c_dlFilter::operator()( Logger::Data& s )
 
 				s.addFileName( m_fileName ) ;
 			}
-
-			break ;
 
 		}else if( e.contains( "Unrecognized URI or unsupported protocol" ) ){
 

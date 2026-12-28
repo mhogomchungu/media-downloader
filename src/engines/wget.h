@@ -43,6 +43,8 @@ public:
 
 	void checkExePath( const QString& ) override ;
 
+	QString updateCmdPath( const QString& ) override ;
+
 	bool skipCondition( const QByteArray& ) override ;
 
 	const QByteArray& replaceUndesirableText( const QByteArray& ) override ;
