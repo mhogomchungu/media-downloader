@@ -84,12 +84,18 @@ void translator::setLanguage( const QString& e )
 
 	for( const auto& it : m_actions ){
 
-		it.first->setText( QObject::tr( it.second.UINameUnTranslated ) ) ;
+		if( it.first ){
+
+			it.first->setText( QObject::tr( it.second.UINameUnTranslated ) ) ;
+		}
 	}
 
 	for( const auto& it : m_menus ){
 
-		it.first->setTitle( QObject::tr( it.second.UINameUnTranslated ) ) ;
+		if( it.first ){
+
+			it.first->setTitle( QObject::tr( it.second.UINameUnTranslated ) ) ;
+		}
 	}
 }
 
@@ -103,23 +109,17 @@ translator::~translator()
 	this->clear() ;
 }
 
-const QString& translator::UIName( const QString& internalName )
+QString translator::UIName( const QString& internalName )
 {
-	static QString s ;
-
 	for( const auto& it : m_languages ){
 
 		if( it.internalName == internalName ){
 
-			s = QObject::tr( it.UINameUnTranslated ) ;
-
-			return s ;
+			return QObject::tr( it.UINameUnTranslated ) ;
 		}
 	}
 
-	s = internalName ;
-
-	return s ;
+	return internalName ;
 }
 
 const QString& translator::name( const QString& UIName )
