@@ -30,6 +30,7 @@
 #include <QEventLoop>
 #include <QDesktopServices>
 #include <QClipboard>
+#include <QDateTime>
 #include <QMimeData>
 #include <QFileDialog>
 #include <QSysInfo>
@@ -47,6 +48,7 @@
 #include <QTimeZone>
 #endif
 #include <QVBoxLayout>
+#include <limits>
 
 #include <ctime>
 #include <cstring>
@@ -555,8 +557,10 @@ void utility::applyShortFileNameTemplate( QStringList& args,const QString& name 
 		}
 	}
 
-	args.insert( args.size() - 1,"--output" ) ;
-	args.insert( args.size() - 1,directory + name ) ;
+	const int pos = args.isEmpty() ? 0 : args.size() - 1 ;
+
+	args.insert( pos,"--output" ) ;
+	args.insert( pos + 1,directory + name ) ;
 }
 
 int utility::FileSystemErrorReporter::retries()
@@ -1564,13 +1568,20 @@ QString utility::fromSecsSinceEpoch( qint64 s )
 	 * We can not use QDateTime::fromSecsSinceEpoch() because it was
 	 * introduced in Qt 5.8 and we support earlier versions.
 	 */
-	std::time_t epoch = static_cast< std::time_t >( s ) ;
-	auto * tm = std::gmtime( &epoch ) ;
-	if( !tm ){
+	if( s > std::numeric_limits< qint64 >::max() / 1000 ||
+	    s < std::numeric_limits< qint64 >::min() / 1000 ){
 
 		return {} ;
 	}
-	return QString( std::asctime( tm ) ).trimmed() ;
+
+	const auto dt = QDateTime::fromMSecsSinceEpoch( s * 1000 ).toUTC() ;
+
+	if( !dt.isValid() ){
+
+		return {} ;
+	}
+
+	return dt.toString() ;
 }
 
 utility::downLoadOptions utility::setDownloadOptions( const engines::engine& engine,
@@ -2683,6 +2694,11 @@ void utility::copyToClipboardUrls( tableWidget& table )
 
 	auto lastColumn = table.columnCount() - 1 ;
 
+	if( lastColumn < 0 ){
+
+		return ;
+	}
+
 	for( int row = 0 ; row < table.rowCount() ; row++ ){
 
 		if( table.item( row,lastColumn ).isSelected() ){
@@ -2795,7 +2811,9 @@ void utility::archiveData::addToHistory( QJsonObject obj )
 	class meaw
 	{
 	public:
-		meaw( const Context& ctx,QJsonObject obj ) : m_ctx( ctx ),m_obj( std::move( obj ) )
+		meaw( QString historyPath,QJsonObject obj ) :
+			m_historyPath( std::move( historyPath ) ),
+			m_obj( std::move( obj ) )
 		{
 		}
 		void bg()
@@ -2810,9 +2828,14 @@ void utility::archiveData::addToHistory( QJsonObject obj )
 	private:
 		bool historyFound( const QString& path,const QString& url )
 		{
+			if( url.isEmpty() ){
+
+				return false ;
+			}
+
 			QFile file( path ) ;
 
-			if( file.open( QIODevice::ReadOnly ) ){
+			if( file.open( QIODevice::ReadOnly ) && file.size() > 0 ){
 
 				auto m = file.map( 0,file.size() ) ;
 
@@ -2836,13 +2859,11 @@ void utility::archiveData::addToHistory( QJsonObject obj )
 		}
 		void updateHistory()
 		{
-			const auto& e = m_ctx.Engines().engineDirPaths().downloadHistoryFilePath() ;
-
 			auto url = m_obj.value( "Url" ).toString() ;
 
-			if( !this->historyFound( e,url ) ){
+			if( !this->historyFound( m_historyPath,url ) ){
 
-				QFile file( e ) ;
+				QFile file( m_historyPath ) ;
 
 				if( file.open( QIODevice::WriteOnly | QIODevice::Append ) ){
 
@@ -2854,11 +2875,13 @@ void utility::archiveData::addToHistory( QJsonObject obj )
 				}
 			}
 		}
-		const Context& m_ctx ;
+		QString m_historyPath ;
 		QJsonObject m_obj ;
 	} ;
 
-	utils::qthread::run( meaw( m_ctx,std::move( obj ) ) ) ;
+	auto historyPath = m_ctx.Engines().engineDirPaths().downloadHistoryFilePath() ;
+
+	utils::qthread::run( meaw( std::move( historyPath ),std::move( obj ) ) ) ;
 }
 
 QByteArray utility::archiveData::logHistoryData( const Context& ctx )
