@@ -46,6 +46,11 @@ namespace utils
 			}
 			bool operator==( const char * s ) const
 			{
+				if( !s ){
+
+					return false ;
+				}
+
 				return std::strcmp( this->data(),s ) == 0 ;
 			}
 			bool operator==( const utils::misc::string& other ) const
@@ -159,7 +164,8 @@ namespace utils
 		class unique_ptr
 		{
 		public:
-			template< typename U >
+			template< typename U,
+				  typename std::enable_if< !std::is_same< std::decay_t< U >,unique_ptr >::value,int >::type = 0 >
 			unique_ptr( U&& u ) : m_handle( std::forward< U >( u ) )
 			{
 			}
@@ -168,7 +174,7 @@ namespace utils
 			}
 			void reset()
 			{
-				m_handle.reset( nullptr ) ;
+				m_handle.reset() ;
 			}
 			T& operator*() const
 			{
