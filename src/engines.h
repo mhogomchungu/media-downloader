@@ -458,6 +458,17 @@ public:
 					m_exe[ 0 ] = e ;
 					m_realExe  = e ;
 				}else{
+					if( !m_realExe.isEmpty() ){
+
+						for( auto& it : m_options ){
+
+							if( it == m_realExe ){
+
+								it = e ;
+							}
+						}
+					}
+
 					m_realExe = e ;
 				}
 			}

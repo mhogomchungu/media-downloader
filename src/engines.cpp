@@ -765,6 +765,8 @@ QString engines::addEngine( const QByteArray& data,const QString& extensionFileN
 
 					return name ;
 				}else{
+					utility::removeFile( e ) ;
+
 					return {} ;
 				}
 			}
@@ -857,23 +859,26 @@ QStringList engines::engine::toStringList( const QJsonValue& value,bool protectS
 
 void engines::engine::setJsRuntime( const QString& e )
 {
-	if( m_extraArguments.isEmpty() && m_likeYtDlp ){
+	if( m_likeYtDlp ){
 
-		using jsRuntime = engines::engine::jsRuntimeInstalled ;
+		if( !m_extraArguments.contains( "--js-runtimes" ) ){
 
-		auto lw = utility::platformIsLegacyWindows() ;
+			using jsRuntime = engines::engine::jsRuntimeInstalled ;
 
-		auto js = lw ? jsRuntime( m_parent,"quickjs-ng" ) : jsRuntime( m_parent ) ;
+			auto lw = utility::platformIsLegacyWindows() ;
 
-		if( js.valid() ){
+			auto js = lw ? jsRuntime( m_parent,"quickjs-ng" ) : jsRuntime( m_parent ) ;
 
-			m_extraArguments.append( "--no-js-runtimes" ) ;
-			m_extraArguments.append( "--js-runtimes" ) ;
+			if( js.valid() ){
 
-			m_extraArguments.append( js.name() + ":" + js.exePath() ) ;
+				m_extraArguments.append( "--no-js-runtimes" ) ;
+				m_extraArguments.append( "--js-runtimes" ) ;
+
+				m_extraArguments.append( js.name() + ":" + js.exePath() ) ;
+			}
 		}
 
-		if( !e.isEmpty() ){
+		if( !e.isEmpty() && !m_extraArguments.contains( "--ffmpeg-location" ) ){
 
 			m_extraArguments.append( "--ffmpeg-location" ) ;
 			m_extraArguments.append( e ) ;
@@ -1264,6 +1269,11 @@ void engines::engine::parseMultipleCmdArgs( QStringList cmdNames,
 			m_valid = false ;
 			logger.add( QObject::tr( "Failed to find python3 executable for backend \"%1\"" ).arg( m_name ),id ) ;
 		}else{
+			if( !subCmd.isEmpty() ){
+
+				m_valid = true ;
+			}
+
 			if( utility::platformIsWindows() ){
 
 				m_exePath = { m,subCmd,cmdNames } ;
@@ -1279,6 +1289,11 @@ void engines::engine::parseMultipleCmdArgs( QStringList cmdNames,
 			m_valid = false ;
 			logger.add( QObject::tr( "Failed to find executable \"%1\"" ).arg( cmd ),id ) ;
 		}else{
+			if( !subCmd.isEmpty() ){
+
+				m_valid = true ;
+			}
+
 			m_exePath = { m,subCmd,cmdNames } ;
 		}
 	}
@@ -2803,7 +2818,7 @@ QNetworkProxy engines::proxySettings::toQNetworkProxy( const QString& u ) const
 			url = url.mid( e + 3 ) ;
 		}
 
-		e = url.indexOf( '@' ) ;
+		e = url.lastIndexOf( '@' ) ;
 
 		if( e != -1 ){
 
@@ -2820,13 +2835,41 @@ QNetworkProxy engines::proxySettings::toQNetworkProxy( const QString& u ) const
 			url = url.mid( e + 1 ) ;
 		}
 
-		e = url.indexOf( ':' ) ;
+		if( url.startsWith( '[' ) ){
 
-		if( e != -1 ){
+			auto closeBracket = url.indexOf( ']' ) ;
 
-			proxy.setPort( url.mid( e + 1 ).replace( "/","" ).toInt() ) ;
+			if( closeBracket != -1 ){
 
-			url = url.mid( 0,e ) ;
+				auto host = url.mid( 1,closeBracket - 1 ) ;
+				auto rest = url.mid( closeBracket + 1 ) ;
+
+				if( rest.startsWith( ':' ) ){
+
+					auto slash = rest.indexOf( '/' ) ;
+					auto portStr = ( slash != -1 ) ? rest.mid( 1,slash - 1 ) : rest.mid( 1 ) ;
+
+					proxy.setPort( portStr.toInt() ) ;
+				}
+
+				url = host ;
+			}
+		}else{
+			auto slash = url.indexOf( '/' ) ;
+
+			if( slash != -1 ){
+
+				url = url.mid( 0,slash ) ;
+			}
+
+			e = url.indexOf( ':' ) ;
+
+			if( e != -1 ){
+
+				proxy.setPort( url.mid( e + 1 ).toInt() ) ;
+
+				url = url.mid( 0,e ) ;
+			}
 		}
 
 		proxy.setHostName( url ) ;
