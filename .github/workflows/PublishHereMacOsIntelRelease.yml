@@ -12,7 +12,7 @@ jobs:
       contents: write # release-action creates or updates the release and uploads the files
     steps:
     -
-      uses: actions/checkout@v4
+      uses: actions/checkout@v4.4.0
       with:
          repository: mhogomchungu/media-downloader
          path: MAC
@@ -70,7 +70,7 @@ jobs:
           shasum -a 256 MediaDownloaderQt6-x86_64-${{ env.VERSION_INFO }}.dmg > ${{github.workspace}}/zMacOsIntelReleaseHash.txt
     -
       name: Post Bundle
-      uses: ncipollo/release-action@v1
+      uses: ncipollo/release-action@v1.21.0
       with:
         artifacts: ${{github.workspace}}/zMacOsIntelReleaseHash.txt,${{github.workspace}}/MAC/build6/MediaDownloaderQt6-x86_64-${{ env.VERSION_INFO }}.dmg
         tag: ${{ env.VERSION_INFO }}
