@@ -66,6 +66,13 @@ void versionInfo::next( printVinfo vinfo ) const
 
 void versionInfo::check( versionInfo::printVinfo vinfo ) const
 {
+	if( vinfo.iter().size() == 0 ){
+
+		m_ctx.TabManager().enableAll() ;
+
+		return vinfo.reportDone() ;
+	}
+
 	const auto& engine = vinfo.engine() ;
 
 	if( engine.forTesting() || engine.broken() ){
@@ -242,6 +249,11 @@ void versionInfo::ckMDUpdate( versionInfo::printVinfo vInfo,
 
 void versionInfo::checkMediaDownloaderUpdate( const engines::EnginesList& engines ) const
 {
+	if( engines.size() == 0 ){
+
+		return m_ctx.TabManager().init_done() ;
+	}
+
 	if( !m_showLocalAndLatestVersions ){
 
 		if( !m_showLocalVersionsAndUpdateIfAvailable ){
@@ -553,8 +565,6 @@ void versionInfo::printVersionN( versionInfo::pVInfo pvInfo,const utils::network
 			this->next( pvInfo.movePrintVinfo() ) ;
 		}
 	}else{
-		m_ctx.TabManager().enableAll() ;
-
 		this->next( pvInfo.movePrintVinfo() ) ;
 	}
 }

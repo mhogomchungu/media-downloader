@@ -63,7 +63,7 @@ void Logger::add( const QByteArray& s,int id )
 
 void Logger::clear()
 {
-	if( m_id == -1 ){
+	if( m_id == -1 || !m_logWindow.isVisible() ){
 
 		m_processOutPuts.clear() ;
 		m_textEdit.clear() ;
@@ -132,6 +132,11 @@ void Logger::showDownloadHistoryWindow()
 void Logger::showAllLogs()
 {
 	m_id = -1 ;
+
+	if( m_logWindow.isVisible() ){
+
+		m_logWindow.setText( m_processOutPuts.toLines() ) ;
+	}
 }
 
 bool Logger::clearDownloadHistory()

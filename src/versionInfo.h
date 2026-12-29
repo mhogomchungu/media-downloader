@@ -53,7 +53,6 @@ public:
 				m_engine( engine ),m_then( std::move( then ) )
 			{
 			}
-		private:
 			void operator()( const utils::qprocess::outPut& r )
 			{
 				if( r.success() ){
@@ -63,6 +62,7 @@ public:
 
 				m_then( r.success() ) ;
 			}
+		private:
 			const engines::engine& m_engine ;
 			Then m_then ;
 		} ;
