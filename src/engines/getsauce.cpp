@@ -475,12 +475,12 @@ QStringList getsauce::convertArgToEnv( engines::engine::baseEngine::optionsEnvir
 
 		if( a[ i ] == "--proxy" && i + 1 < a.size() ){
 
-			s.add( "HTTPS_PROXY",e[ i + 1 ] ) ;
+			s.add( "HTTPS_PROXY",a[ i + 1 ] ) ;
 
 			a.removeAt( i ) ;
 			a.removeAt( i ) ;
 
-			break ;
+			i-- ;
 		}
 	}
 
@@ -974,6 +974,12 @@ const QByteArray& getsauce::getsauce_dlFilter::operator()( Logger::Data& e )
 					return m_tmp ;
 				}
 			}
+
+			m_tmp = e.lastText() ;
+			m_tmp.replace( "[media-downloader]","" ) ;
+			m_tmp = m_tmp.trimmed() ;
+
+			return m_tmp ;
 		}
 
 		const auto& m = e.fileNames() ;

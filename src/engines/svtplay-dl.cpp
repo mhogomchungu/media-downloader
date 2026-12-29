@@ -373,6 +373,7 @@ void svtplay_dl::init( settings&,Logger& logger,const engines::enginePaths& engi
 
 		utility::addJsonCmd json( mainObj ) ;
 
+		json.add( "Windows",{ { "x86","svtplay-dl.exe" },{ "amd64","svtplay-dl.exe" } } ) ;
 		json.add( "Generic",{ { "amd64","svtplay-dl" },{ "aarch64","svtplay-dl" } } ) ;
 
 		json.done() ;
@@ -426,15 +427,32 @@ void svtplay_dl::updateDownLoadCmdOptions( const engines::engine::baseEngine::up
 					   bool s,
 					   const QStringList& m )
 {
-	e.ourOptions.append( "--verbose" ) ;
+	engines::engine::baseEngine::updateDownLoadCmdOptions( e,s,m ) ;
+
+	if( !e.ourOptions.contains( "--verbose" ) ){
+
+		e.ourOptions.append( "--verbose" ) ;
+	}
 
 	if( utility::platformisFlatPak() ){
 
-		e.ourOptions.append( "--output" ) ;
-		e.ourOptions.append( engines::engine::baseEngine::Settings().downloadFolder() ) ;
-	}
+		bool hasOutput = false ;
 
-	engines::engine::baseEngine::updateDownLoadCmdOptions( e,s,m ) ;
+		for( const auto& opt : e.ourOptions ){
+
+			if( opt == "-o" || opt == "--output" || opt.startsWith( "--output=" ) ){
+
+				hasOutput = true ;
+				break ;
+			}
+		}
+
+		if( !hasOutput ){
+
+			e.ourOptions.append( "--output" ) ;
+			e.ourOptions.append( engines::engine::baseEngine::Settings().downloadFolder() ) ;
+		}
+	}
 }
 
 QStringList svtplay_dl::horizontalHeaderLabels() const
