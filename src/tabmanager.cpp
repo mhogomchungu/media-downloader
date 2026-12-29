@@ -65,6 +65,8 @@ tabManager::tabManager( settings& s,
 
 		m_ctx.getVersionInfo().checkMediaDownloaderUpdate( engines ) ;
 	}else{
+		this->init_done() ;
+
 		this->disableAll() ;
 
 		ui.pbQuit->setEnabled( true ) ;
