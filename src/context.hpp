@@ -84,9 +84,9 @@ public:
 		m_engines( e ),
 		m_tabManager( tm ),
 		m_appName( appName ),
+		m_printOutput( op ),
 		m_networkAccess( *this ),
-		m_versionInfo( m,*this ),
-		m_printOutput( op )
+		m_versionInfo( m,*this )
 	{
 	}
 	const versionInfo& getVersionInfo() const
@@ -163,9 +163,9 @@ private:
 	engines& m_engines ;
 	tabManager& m_tabManager ;
 	const QString& m_appName ;
+	utility::printOutPut& m_printOutput ;
 	networkAccess m_networkAccess ;
 	versionInfo m_versionInfo ;
-	utility::printOutPut& m_printOutput ;
 };
 
 #endif

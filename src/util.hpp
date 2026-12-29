@@ -28,6 +28,7 @@
 #include <QProcess>
 #include <QThread>
 #include <QTimer>
+#include <QCoreApplication>
 #include <QFile>
 #include <QApplication>
 
@@ -214,10 +215,22 @@ static inline QList< QByteArray > split( const QByteArray& e,QChar token )
 	return m ;
 }
 
+template< typename Size,typename std::enable_if< std::is_signed< Size >::value,int >::type = 0 >
+static inline bool isNegativeSize( Size s )
+{
+	return s < 0 ;
+}
+
+template< typename Size,typename std::enable_if< !std::is_signed< Size >::value,int >::type = 0 >
+static inline bool isNegativeSize( Size )
+{
+	return false ;
+}
+
 template< typename List,typename Joiner >
 static inline auto join( const List& list,typename List::size_type startPosition,const Joiner& m )
 {
-	if( startPosition >= list.size() ){
+	if( isNegativeSize( startPosition ) || startPosition >= list.size() ){
 
 		return typename List::value_type() ;
 	}
@@ -403,7 +416,20 @@ private:
 		m_pointer = new ( &m_storage ) S( std::move( tmp ) ) ;
 		return *this ;
 	}
-	template< typename ... T >
+	template< typename ... T,
+		  typename U = S,
+		  typename std::enable_if< std::is_move_constructible< U >::value,int >::type = 0 >
+	storage& set( T&& ... t )
+	{
+		S tmp( std::forward< T >( t ) ... ) ;
+		this->clear() ;
+
+		m_pointer = new ( &m_storage ) S( std::move( tmp ) ) ;
+		return *this ;
+	}
+	template< typename ... T,
+		  typename U = S,
+		  typename std::enable_if< !std::is_move_constructible< U >::value,int >::type = 0 >
 	storage& set( T&& ... t )
 	{
 		this->clear() ;
@@ -514,9 +540,12 @@ void Timer( int interval,Function function )
 	{
 	public:
 		Timer( int interval,Function function ) :
-			m_interval( interval ),
+			QTimer( QCoreApplication::instance() ),
+			m_interval( interval < 0 ? 0 : interval ),
 			m_function( std::move( function ) )
 		{
+			this->setSingleShot( true ) ;
+
 			QObject::connect( this,&QTimer::timeout,this,&Timer::slot,Qt::QueuedConnection ) ;
 
 			this->start( m_interval ) ;
@@ -524,12 +553,18 @@ void Timer( int interval,Function function )
 	private:
 		void slot()
 		{
+			if( m_stopped ){
+
+				return ;
+			}
+
 			this->stop() ;
 
 			m_counter++ ;
 
 			if( m_function( m_counter ) ){
 
+				m_stopped = true ;
 				this->deleteLater() ;
 			}else{
 				this->start( m_interval ) ;
@@ -537,6 +572,7 @@ void Timer( int interval,Function function )
 		}
 		int m_counter = 0 ;
 		int m_interval ;
+		bool m_stopped = false ;
 		Function m_function ;
 	} ;
 
