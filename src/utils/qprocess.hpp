@@ -121,18 +121,33 @@ namespace utils
 				}
 				void whenDone( int e,QProcess::ExitStatus ss )
 				{
-					auto out = m_exe.readAllStandardOutput() ;
+					auto mode = m_exe.processChannelMode() ;
 
-					if( !out.isEmpty() ){
+					using cn = QProcess::ProcessChannel ;
 
-						m_events.withData( QProcess::ProcessChannel::StandardOutput,out ) ;
-					}
+					if( mode == QProcess::ProcessChannelMode::MergedChannels ){
 
-					auto err = m_exe.readAllStandardError() ;
+						auto out = m_exe.readAllStandardOutput() ;
 
-					if( !err.isEmpty() ){
+						if( !out.isEmpty() ){
 
-						m_events.withData( QProcess::ProcessChannel::StandardError,err ) ;
+							m_events.withData( cn::StandardOutput,out ) ;
+						}
+
+					}else if( mode == QProcess::ProcessChannelMode::SeparateChannels ){
+
+						auto out = m_exe.readAllStandardOutput() ;
+						auto err = m_exe.readAllStandardError() ;
+
+						if( !out.isEmpty() ){
+
+							m_events.withData( cn::StandardOutput,out ) ;
+						}
+
+						if( !err.isEmpty() ){
+
+							m_events.withData( cn::StandardError,err ) ;
+						}
 					}
 
 					m_events.whenDone( e,ss ) ;
