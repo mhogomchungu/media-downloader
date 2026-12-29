@@ -15,12 +15,15 @@ on:
 jobs:
   buildWindowsRelease:
     runs-on:  windows-2022
+    permissions:
+      contents: write # release-action creates or updates the release and uploads the files
     steps:
     -
       uses: actions/checkout@v4
       with:
          repository: mhogomchungu/media-downloader
          path: MD
+         persist-credentials: false
     -
       name: Install Qt5
       uses: jurplel/install-qt-action@v3

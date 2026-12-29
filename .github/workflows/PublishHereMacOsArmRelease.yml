@@ -8,12 +8,15 @@ on:
 jobs:
   buildMacReleaseEvent:
     runs-on: macos-15
+    permissions:
+      contents: write # release-action creates or updates the release and uploads the files
     steps:
     -
       uses: actions/checkout@v4
       with:
          repository: mhogomchungu/media-downloader
          path: MAC
+         persist-credentials: false
     -
       name: Install Qt6
       uses: jurplel/install-qt-action@v3

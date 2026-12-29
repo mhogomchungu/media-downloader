@@ -4,6 +4,10 @@ on:
   push:
     tags:
     - '*'
+
+# The dispatch uses MD_GIT_PUBLISH, so the job needs nothing from GITHUB_TOKEN.
+permissions: {}
+
 jobs:
   build:
     runs-on: macos-latest
