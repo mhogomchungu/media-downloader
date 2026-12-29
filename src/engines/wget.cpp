@@ -304,6 +304,13 @@ void wget::checkExePath( const QString& exe )
 	}
 }
 
+QString wget::updateCmdPath( const QString& e )
+{
+	this->checkExePath( e ) ;
+
+	return engines::engine::baseEngine::updateCmdPath( e ) ;
+}
+
 void wget::setWgetVersion( const utils::qprocess::outPut& r )
 {
 	if( r.success() && !r.stdOut.isEmpty() ){
@@ -370,11 +377,34 @@ void wget::setProxySetting( engines::engine::baseEngine::optionsEnvironment&,QSt
 
 		auto m = engines::proxySettings( s ).networkProxy() ;
 
-		e.append( "-e" ) ;
-		e.append( "http_proxy=" + m.hostName() + ":" + QString::number( m.port() ) ) ;
+		QString scheme ;
+
+		auto sep = s.indexOf( "://" ) ;
+
+		if( sep != -1 ){
+
+			scheme = s.mid( 0,sep + 3 ) ;
+		}
+
+		auto host = m.hostName() ;
+
+		if( host.contains( ':' ) && !host.startsWith( '[' ) ){
+
+			host = "[" + host + "]" ;
+		}
+
+		auto proxyAddr = scheme + host ;
+
+		if( m.port() > 0 ){
+
+			proxyAddr += ":" + QString::number( m.port() ) ;
+		}
 
 		e.append( "-e" ) ;
-		e.append( "https_proxy=" + m.hostName() + ":" + QString::number( m.port() ) ) ;
+		e.append( "http_proxy=" + proxyAddr ) ;
+
+		e.append( "-e" ) ;
+		e.append( "https_proxy=" + proxyAddr ) ;
 
 		e.append( "--proxy-user=" + m.user() ) ;
 		e.append( "--proxy-password=" + m.password() ) ;
