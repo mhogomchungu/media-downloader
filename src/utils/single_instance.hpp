@@ -156,13 +156,23 @@ namespace utils
 		private:
 			static bool isWindowsPipePath( const QString& socketPath )
 			{
+			#ifdef Q_OS_WIN
+				Q_UNUSED( socketPath )
+				return true ;
+			#else
 				return socketPath.startsWith( "\\\\.\\pipe\\" ) ;
+			#endif
 			}
 			static QString lockFilePath( const QString& socketPath )
 			{
-				if( isWindowsPipePath( socketPath ) ){
+				if( socketPath.startsWith( "\\\\.\\pipe\\" ) ){
 
 					return QDir::tempPath() + "/" + socketPath.mid( 9 ) + ".lock" ;
+				}
+
+				if( isWindowsPipePath( socketPath ) && !socketPath.contains( '/' ) && !socketPath.contains( '\\' ) ){
+
+					return QDir::tempPath() + "/" + socketPath + ".lock" ;
 				}
 
 				return socketPath + ".lock" ;
@@ -182,20 +192,23 @@ namespace utils
 				if( winPipe || QFile::exists( m_info.socketPath ) ){
 
 					auto errConn = std::make_shared< QMetaObject::Connection >() ;
+					auto connConn = std::make_shared< QMetaObject::Connection >() ;
 
-					QObject::connect( &m_localSocket,&QLocalSocket::connected,[ this,errConn ](){
+					*connConn = QObject::connect( &m_localSocket,&QLocalSocket::connected,[ this,errConn,connConn ](){
 
 						QObject::disconnect( *errConn ) ;
+						QObject::disconnect( *connConn ) ;
 
 						if( !m_info.data.isEmpty() ){
 
-							m_localSocket.write( m_info.data ) ;
+							if( m_localSocket.write( m_info.data ) != -1 ){
 
-							while( m_localSocket.bytesToWrite() > 0 ){
+								while( m_localSocket.bytesToWrite() > 0 ){
 
-								if( !m_localSocket.waitForBytesWritten() ){
+									if( !m_localSocket.waitForBytesWritten() ){
 
-									break ;
+										break ;
+									}
 								}
 							}
 						}
@@ -209,9 +222,11 @@ namespace utils
 						m_info.app.quit() ;
 					} ) ;
 
-					auto onError = [ this,errConn,winPipe ]( QLocalSocket::LocalSocketError err ){
+					auto onError = [ this,errConn,connConn,winPipe ]( QLocalSocket::LocalSocketError err ){
 
 						QObject::disconnect( *errConn ) ;
+						QObject::disconnect( *connConn ) ;
+						m_localSocket.abort() ;
 
 						if( !winPipe ){
 

@@ -18,6 +18,7 @@
  */
 
 #include <QProcess>
+#include <QCoreApplication>
 #include <QByteArray>
 #include <QString>
 
@@ -54,6 +55,7 @@ namespace utils
 			{
 			public:
 				process( const QString& c,const QStringList& a,Events&& ev ) :
+					QObject( QCoreApplication::instance() ),
 					m_events( std::move( ev ) )
 				{
 					m_events.whenCreated( m_exe ) ;
@@ -66,15 +68,21 @@ namespace utils
 					auto sigStdErr = &QProcess::readyReadStandardError ;
 					auto sigFin = static_cast< cc >( &QProcess::finished ) ;
 
-					auto conn = Qt::QueuedConnection ;
-
-					QObject::connect( &m_exe,sigErr,this,&process::withError,conn ) ;
-					QObject::connect( &m_exe,sigStart,this,&process::whenStarted,conn ) ;
-					QObject::connect( &m_exe,sigOut,this,&process::withStdOut,conn ) ;
-					QObject::connect( &m_exe,sigStdErr,this,&process::withStdError,conn ) ;
-					QObject::connect( &m_exe,sigFin,this,&process::whenDone,conn ) ;
+					QObject::connect( &m_exe,sigErr,this,&process::withError,Qt::QueuedConnection ) ;
+					QObject::connect( &m_exe,sigStart,this,&process::whenStarted,Qt::AutoConnection ) ;
+					QObject::connect( &m_exe,sigOut,this,&process::withStdOut,Qt::AutoConnection ) ;
+					QObject::connect( &m_exe,sigStdErr,this,&process::withStdError,Qt::AutoConnection ) ;
+					QObject::connect( &m_exe,sigFin,this,&process::whenDone,Qt::QueuedConnection ) ;
 
 					m_exe.start( c,a ) ;
+				}
+				~process() override
+				{
+					if( m_exe.state() != QProcess::NotRunning ){
+
+						m_exe.kill() ;
+						m_exe.waitForFinished( 1000 ) ;
+					}
 				}
 			private:
 				auto errorSignal()
@@ -113,6 +121,20 @@ namespace utils
 				}
 				void whenDone( int e,QProcess::ExitStatus ss )
 				{
+					auto out = m_exe.readAllStandardOutput() ;
+
+					if( !out.isEmpty() ){
+
+						m_events.withData( QProcess::ProcessChannel::StandardOutput,out ) ;
+					}
+
+					auto err = m_exe.readAllStandardError() ;
+
+					if( !err.isEmpty() ){
+
+						m_events.withData( QProcess::ProcessChannel::StandardError,err ) ;
+					}
+
 					m_events.whenDone( e,ss ) ;
 
 					this->deleteLater() ;
