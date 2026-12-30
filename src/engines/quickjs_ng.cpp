@@ -25,13 +25,18 @@ utility::addJsonCmd::entry::args quickjs_ng::entryCmd( const QString& e )
 
 	if( e == "Windows" ){
 
-		const auto& amd64Exe = utility::platformIsAncientWindows() ? quickjs_ng::win32ExeName()
-									   : quickjs_ng::win64ExeName() ;
+		if( utility::platformIsAncientWindows() ){
 
-		data.emplace_back( "win7x86",quickjs_ng::win32ExeName() ) ;
-		data.emplace_back( "win7amd64",quickjs_ng::win32ExeName() ) ;
-		data.emplace_back( "x86",quickjs_ng::win32ExeName() ) ;
-		data.emplace_back( "amd64",amd64Exe ) ;
+			data.emplace_back( "x86",quickjs_ng::win32ExeName() ) ;
+			/*
+			 * We use a 32 bit version for now because 64 bit version has a problem
+			 * and it hangs on windows 7 and assumed also to hang on windows 8.
+			 */
+			data.emplace_back( "amd64",quickjs_ng::win32ExeName() ) ;
+		}else{
+			data.emplace_back( "x86",quickjs_ng::win32ExeName() ) ;
+			data.emplace_back( "amd64",quickjs_ng::win64ExeName() ) ;
+		}
 
 	}else if( e == "MacOS" ){
 
@@ -127,14 +132,38 @@ bool quickjs_ng::foundNetworkUrl( const QString& s )
 {
 	if( utility::platformIsWindows() ){
 
-		if( !utility::platformIsAncientWindows() && !utility::CPU().x86_32() ){
+		utility::CPU cpu ;
 
-			return quickjs_ng::win64ExeName() == s ;
+		if( utility::platformIsAncientWindows() ){
+
+			if( cpu.x86_64() ){
+				/*
+				 * We use a 32 bit version for now because 64 bit version has a problem
+				 * and it hangs on windows 7 and assumed also to hang on windows 8.
+				 */
+				return quickjs_ng::win32ExeName() == s ;
+
+			}else if( cpu.x86_32() ){
+
+				return quickjs_ng::win32ExeName() == s ;
+			}else{
+				//cpu.aarch64() is not supported on windows and we shouldnt get here
+
+				return quickjs_ng::win32ExeName() == s ;
+			}
 		}else{
-			/*
-			 * On 32-bit or ancient Windows (Win7/8), use the 32-bit build where 64-bit has problems.
-			 */
-			return quickjs_ng::win32ExeName() == s ;
+			if( cpu.x86_64() ){
+
+				return quickjs_ng::win64ExeName() == s ;
+
+			}else if( cpu.x86_32() ){
+
+				return quickjs_ng::win32ExeName() == s ;
+			}else{
+				//cpu.aarch64() is not supported on windows and we shouldnt get here
+
+				return quickjs_ng::win32ExeName() == s ;
+			}
 		}
 	}else{
 		return this->engine().commandName() == s ;
@@ -147,12 +176,38 @@ engines::engine::jsRuntimeInstalled::engine quickjs_ng::jsRuntime()
 
 	if( utility::platformIsWindows() ){
 
-		if( !utility::platformIsAncientWindows() && ( cpu.x86_64() || cpu.aarch64() ) ){
+		if( utility::platformIsAncientWindows() ){
 
-			return { "quickjs",quickjs_ng::win64ExeName() } ;
+			if( cpu.x86_64() ){
+				/*
+				 * We use a 32 bit version for now because 64 bit version has a problem
+				 * and it hangs on windows 7 and assumed also to hang on windows 8.
+				 */
+				return { "quickjs",quickjs_ng::win32ExeName() } ;
+
+			}else if( cpu.x86_32() ){
+
+				return { "quickjs",quickjs_ng::win32ExeName() } ;
+			}else{
+				//cpu.aarch64() is not supported on windows and we shouldnt get here
+
+				return { "quickjs",quickjs_ng::win32ExeName() } ;
+			}
 		}else{
-			return { "quickjs",quickjs_ng::win32ExeName() } ;
+			if( cpu.x86_64() ){
+
+				return { "quickjs",quickjs_ng::win64ExeName() } ;
+
+			}else if( cpu.x86_32() ){
+
+				return { "quickjs",quickjs_ng::win32ExeName() } ;
+			}else{
+				//cpu.aarch64() is not supported on windows and we shouldnt get here
+
+				return { "quickjs",quickjs_ng::win32ExeName() } ;
+			}
 		}
+
 	}else if( utility::platformIsOSX() ){
 
 		return { "quickjs","qjs-darwin" } ;

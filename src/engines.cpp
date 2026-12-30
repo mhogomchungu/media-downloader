@@ -981,6 +981,9 @@ std::unique_ptr< engines::engine::baseEngine > engines::engine::setEngine( const
 
 	const auto& engine = *this ;
 
+	/*
+	 * .contains() is used with engines that have tests
+	 */
 	if( this->likeYtDlp() ){
 
 		return std::make_unique< yt_dlp >( engines,engine,m_jsonObject ) ;
@@ -989,7 +992,7 @@ std::unique_ptr< engines::engine::baseEngine > engines::engine::setEngine( const
 
 		return std::make_unique< python >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "gallery-dl" ){
+	}else if( name.contains( "gallery-dl" ) ){
 
 		return std::make_unique< gallery_dl >( engines,engine,m_jsonObject ) ;
 
@@ -997,15 +1000,15 @@ std::unique_ptr< engines::engine::baseEngine > engines::engine::setEngine( const
 
 		return std::make_unique< aria2c >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "you-get" ){
+	}else if( name.contains( "you-get" ) ){
 
 		return std::make_unique< you_get >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "svtplay-dl" ){
+	}else if( name.contains( "svtplay-dl" ) ){
 
 		return std::make_unique< svtplay_dl >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "wget" || name == "wget2" ){
+	}else if( name.contains( "wget" ) ){
 
 		return std::make_unique< wget >( engines,engine,m_jsonObject ) ;
 
@@ -1013,7 +1016,7 @@ std::unique_ptr< engines::engine::baseEngine > engines::engine::setEngine( const
 
 		return std::make_unique< deno >( engines,engine,m_jsonObject ) ;
 
-	}else if( name == "getsauce" ){
+	}else if( name.contains( "getsauce" ) ){
 
 		return std::make_unique< getsauce >( engines,engine,m_jsonObject ) ;
 
