@@ -8,12 +8,15 @@ on:
 jobs:
   buildMacReleaseEvent:
     runs-on: macos-15
+    permissions:
+      contents: write # release-action creates or updates the release and uploads the files
     steps:
     -
-      uses: actions/checkout@v4
+      uses: actions/checkout@v4.4.0
       with:
          repository: mhogomchungu/media-downloader
          path: MAC
+         persist-credentials: false
     -
       name: Install Qt6
       uses: jurplel/install-qt-action@v3
@@ -67,7 +70,7 @@ jobs:
           shasum -a 256 MediaDownloaderQt6-arm64-${{ env.VERSION_INFO }}.dmg > ${{github.workspace}}/zMacOsArmReleaseHash.txt
     -
       name: Post Bundle
-      uses: ncipollo/release-action@v1
+      uses: ncipollo/release-action@v1.21.0
       with:
         artifacts: ${{github.workspace}}/zMacOsArmReleaseHash.txt,${{github.workspace}}/MAC/build6/MediaDownloaderQt6-arm64-${{ env.VERSION_INFO }}.dmg
         tag: ${{ env.VERSION_INFO }}

@@ -5,12 +5,15 @@ on:
     tags:
     - '*'
 
+# The dispatch uses MD_GIT_PUBLISH, so the job needs nothing from GITHUB_TOKEN.
+permissions: {}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Repository Dispatch
-        uses: peter-evans/repository-dispatch@v2
+        uses: peter-evans/repository-dispatch@v2.1.2
         with:
           token: ${{ secrets.MD_GIT_PUBLISH }}
           repository: mhogomchungu/media-downloader-git
