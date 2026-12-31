@@ -59,6 +59,11 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 					 const QString& mm,
 					 const QString& title )
 {
+	if( row < 0 || static_cast< size_t >( row ) >= m_items.size() ){
+
+		return ;
+	}
+
 	tableWidget::clearOpts cOpts( *this ) ;
 
 	auto optionName = this->typeToString( type ) ;
@@ -87,14 +92,23 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 			lines = cOpts.exec( lines ) ;
 		}
 
+		bool replaced = false ;
+
 		for( auto& it : lines ){
 
 			if( it.startsWith( optionName ) ){
 
 				it = optionName + m ;
 
+				replaced = true ;
+
 				break ;
 			}
+		}
+
+		if( !replaced ){
+
+			lines.prepend( optionName + m ) ;
 		}
 
 		this->setUiText( lines.join( '\n' ),row ) ;
@@ -125,14 +139,23 @@ void tableWidget::setDownloadingOptions( tableWidget::type type,
 			lines = cOpts.exec( lines ) ;
 		}
 
+		bool replaced = false ;
+
 		for( auto& it : lines ){
 
 			if( it.startsWith( optionName ) ){
 
 				it = optionName + m ;
 
+				replaced = true ;
+
 				break ;
 			}
+		}
+
+		if( !replaced ){
+
+			lines.prepend( optionName + m ) ;
 		}
 
 		this->setDownloadingOptionsUi( lines.join( '\n' ),row ) ;
@@ -201,7 +224,9 @@ QString tableWidget::makeClean( const QString& s )
 {
 	QString m ;
 
-	auto e = s.isEmpty() ? s : util::split( s,"\n" )[ 0 ] ;
+	auto lines = util::split( s,"\n" ) ;
+
+	auto e = lines.isEmpty() ? QString() : lines[ 0 ] ;
 
 	for( int a = 0 ; a < e.size() ; a++ ){
 
