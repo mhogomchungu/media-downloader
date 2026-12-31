@@ -46,9 +46,9 @@ MainWindow::MainWindow( QApplication& app,
 	m_logger( m_ui.plainTextEditLogger(),this,s ),
 	m_engines( m_logger,paths,s,utility::loggerID() ),
 	m_printOutPut( args ),
-	m_tabManager( s,t,m_engines,m_logger,m_ui.get(),*this,*this,m_appName,m_printOutPut ),
 	m_settings( s ),
-	m_showTrayIcon( s.showTrayIcon() )
+	m_showTrayIcon( s.showTrayIcon() ),
+	m_tabManager( s,t,m_engines,m_logger,m_ui.get(),*this,*this,m_appName,m_printOutPut )
 {
 	Q_UNUSED( app )
 
@@ -260,11 +260,16 @@ MainWindow::~MainWindow()
 
 #ifdef Q_OS_WIN
 
-static std::atomic< MainWindow * > s_mainWindow{ nullptr } ;
+static std::atomic_flag s_signalLock = ATOMIC_FLAG_INIT ;
+static MainWindow * s_mainWindow = nullptr ;
 
 void MainWindow::setUpSignals( MainWindow * m )
 {
-	s_mainWindow.store( m ) ;
+	while( s_signalLock.test_and_set( std::memory_order_acquire ) ){
+	}
+	s_mainWindow = m ;
+	s_signalLock.clear( std::memory_order_release ) ;
+
 	MainWindow::setUpSignal( SIGTERM,SIGINT ) ;
 }
 
@@ -272,15 +277,22 @@ void MainWindow::tearDownSignals()
 {
 	std::signal( SIGTERM,SIG_DFL ) ;
 	std::signal( SIGINT,SIG_DFL ) ;
-	s_mainWindow.store( nullptr ) ;
+
+	while( s_signalLock.test_and_set( std::memory_order_acquire ) ){
+	}
+	s_mainWindow = nullptr ;
+	s_signalLock.clear( std::memory_order_release ) ;
 }
 
 void MainWindow::signalHandler( int )
 {
-	if( auto * m = s_mainWindow.load() ){
-
-		QMetaObject::invokeMethod( m,"quitApp",Qt::QueuedConnection ) ;
+	while( s_signalLock.test_and_set( std::memory_order_acquire ) ){
 	}
+	if( s_mainWindow && QCoreApplication::instance() ){
+
+		QMetaObject::invokeMethod( s_mainWindow,"quitApp",Qt::QueuedConnection ) ;
+	}
+	s_signalLock.clear( std::memory_order_release ) ;
 }
 
 void MainWindow::handleSignal()
@@ -290,13 +302,15 @@ void MainWindow::handleSignal()
 
 #else
 
-static int s_sigPipe[ 2 ] = { -1,-1 } ;
+static std::atomic< int > s_sigPipe[ 2 ] = { { -1 },{ -1 } } ;
 
 void MainWindow::setUpSignals( MainWindow * m )
 {
-	if( ::pipe( s_sigPipe ) == 0 ){
+	int fds[ 2 ] = { -1,-1 } ;
 
-		for( int fd : s_sigPipe ){
+	if( ::pipe( fds ) == 0 ){
+
+		for( int fd : fds ){
 
 			int flags = ::fcntl( fd,F_GETFL ) ;
 			if( flags != -1 ){
@@ -310,7 +324,10 @@ void MainWindow::setUpSignals( MainWindow * m )
 			}
 		}
 
-		auto * sn = new QSocketNotifier( s_sigPipe[ 0 ],QSocketNotifier::Read,m ) ;
+		s_sigPipe[ 0 ].store( fds[ 0 ],std::memory_order_release ) ;
+		s_sigPipe[ 1 ].store( fds[ 1 ],std::memory_order_release ) ;
+
+		auto * sn = new QSocketNotifier( fds[ 0 ],QSocketNotifier::Read,m ) ;
 
 		#if QT_VERSION >= QT_VERSION_CHECK( 6,0,0 )
 			QObject::connect( sn,&QSocketNotifier::activated,m,&MainWindow::handleSignal ) ;
@@ -327,22 +344,25 @@ void MainWindow::tearDownSignals()
 	std::signal( SIGTERM,SIG_DFL ) ;
 	std::signal( SIGINT,SIG_DFL ) ;
 
-	for( int& fd : s_sigPipe ){
+	for( auto& fdAtom : s_sigPipe ){
+
+		const int fd = fdAtom.exchange( -1,std::memory_order_acq_rel ) ;
 
 		if( fd != -1 ){
 
 			::close( fd ) ;
-			fd = -1 ;
 		}
 	}
 }
 
 void MainWindow::signalHandler( int )
 {
-	if( s_sigPipe[ 1 ] != -1 ){
+	const int fd = s_sigPipe[ 1 ].load( std::memory_order_acquire ) ;
+
+	if( fd != -1 ){
 
 		char b = 1 ;
-		if( ::write( s_sigPipe[ 1 ],&b,1 ) < 0 ){
+		if( ::write( fd,&b,1 ) < 0 ){
 		}
 	}
 }
@@ -354,10 +374,12 @@ void MainWindow::handleSignal()
 		sn->setEnabled( false ) ;
 	}
 
-	if( s_sigPipe[ 0 ] != -1 ){
+	const int fd = s_sigPipe[ 0 ].load( std::memory_order_acquire ) ;
+
+	if( fd != -1 ){
 
 		char buf[ 16 ] ;
-		while( ::read( s_sigPipe[ 0 ],buf,sizeof( buf ) ) > 0 ){
+		while( ::read( fd,buf,sizeof( buf ) ) > 0 ){
 		}
 	}
 
