@@ -112,6 +112,8 @@ static void get_proxy_from_gateway_linux( Context& ctx,const QByteArray& addr,bo
 
 	if( !file.open( QIODevice::ReadOnly ) ){
 
+		ctx.setNetworkProxy( firstTime ) ;
+
 		return ;
 	}
 

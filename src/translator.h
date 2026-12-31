@@ -25,6 +25,7 @@
 #include <QMenu>
 #include <QAction>
 #include <QApplication>
+#include <QPointer>
 
 #include <vector>
 
@@ -40,7 +41,7 @@ public:
 	void setLanguage( const QString& e ) ;
 	void setDefaultLanguage() ;
 	~translator() ;
-	const QString& UIName( const QString& name ) ;
+	QString UIName( const QString& name ) ;
 	const QString& name( const QString& UIName ) ;
 	QString translate( const QString& internalName ) ;
 	const char * UINameUnTranslated( const QString& name ) ;
@@ -66,8 +67,8 @@ private:
 	QTranslator * m_translator = nullptr ;
 	Context * m_ctx = nullptr ;
 	std::vector< entry > m_languages ;
-	std::vector< std::pair< QAction *,entry > > m_actions ;
-	std::vector< std::pair< QMenu *,entry > > m_menus ;
+	std::vector< std::pair< QPointer< QAction >,entry > > m_actions ;
+	std::vector< std::pair< QPointer< QMenu >,entry > > m_menus ;
 
 	settings& m_settings ;
 	QString m_pathLanguageFiles ;

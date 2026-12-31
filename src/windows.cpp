@@ -154,7 +154,7 @@ QString windows::getClipBoardText( const ContextWinId& wId )
 {
 	QString s ;
 
-	auto format = utility::Qt6Version() ? CF_UNICODETEXT : CF_TEXT ;
+	const UINT format = CF_UNICODETEXT ;
 
 	if( IsClipboardFormatAvailable( format ) ){
 
