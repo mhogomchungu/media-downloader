@@ -1343,6 +1343,7 @@ void playlistdownloader::getList(  const QString& url,
 					if( m_parent.m_stoppedOnExisting && m_autoDownload ){
 
 						m_parent.download() ;
+
 					}else if( m_parent.m_table.noneAreRunning() ){
 
 						m_parent.enableAll() ;
@@ -1359,6 +1360,7 @@ void playlistdownloader::getList(  const QString& url,
 				if( m_autoDownload ){
 
 					m_parent.download() ;
+
 				}else if( m_parent.m_table.noneAreRunning() ){
 
 					m_parent.enableAll() ;
@@ -1507,7 +1509,9 @@ bool playlistdownloader::parseJson( const engines::engine&,
 
 		auto h = media.referer().toUtf8() ;
 
-		network.get( thumbnailUrl,networkCtx{ media.move(),generation },this,&playlistdownloader::networkResult,g,h ) ;
+		auto m = &playlistdownloader::networkResult ;
+
+		network.get( thumbnailUrl,networkCtx{ media.move(),generation },this,m,g,h ) ;
 	}else{
 		m_networkRunning++ ;
 
@@ -1589,34 +1593,39 @@ void playlistdownloader::setThumbnail( const std::vector< QByteArray >& fileName
 		{
 			return utility::fileIsInvalidForGettingThumbnail( e ) ;
 		}
-		QPixmap bg()
+		QImage bg()
 		{
 			QFile f( m_filePath ) ;
 
-			QPixmap pixmap ;
+			QImage image ;
 
-			if( f.open( QIODevice::ReadOnly ) && pixmap.loadFromData( f.readAll() ) ){
+			if( f.open( QIODevice::ReadOnly ) && image.loadFromData( f.readAll() ) ){
 
 				auto a = settings::tabName::playlist ;
 
 				auto w = m_parent.m_settings.thumbnailWidth( a ) ;
 				auto h = m_parent.m_settings.thumbnailHeight( a ) ;
 
-				return pixmap.scaled( w,h ) ;
+				return image.scaled( w,h ) ;
 			}
 
-			return pixmap ;
+			return image ;
 		}
-		void fg( const QPixmap& pixmap )
+		void fg( const QImage& image )
 		{
-			if( !pixmap.isNull() && m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
+			if( m_row >= 0 && m_row < m_parent.m_table.rowCount() ){
 
-				auto label = new QLabel() ;
+				auto pixmap = QPixmap::fromImage( image ) ;
 
-				label->setAlignment( Qt::AlignCenter ) ;
-				label->setPixmap( pixmap ) ;
+				if( !pixmap.isNull() ){
 
-				m_parent.m_table.get().setCellWidget( m_row,0,label ) ;
+					auto label = new QLabel() ;
+
+					label->setAlignment( Qt::AlignCenter ) ;
+					label->setPixmap( pixmap ) ;
+
+					m_parent.m_table.get().setCellWidget( m_row,0,label ) ;
+				}
 			}
 		}
 		meaw move()
